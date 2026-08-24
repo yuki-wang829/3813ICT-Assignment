@@ -92,7 +92,6 @@ Example:
 ```
 
 ### 3.3 Channel
-### 3.3 Channel
 
 A channel belongs to one group and is used to organise communication between users.
 
@@ -730,3 +729,95 @@ server/
 ```
 
 The Angular frontend does not directly change these JSON files. It sends HTTP requests to the Node.js server, and the server reads or updates the JSON files.
+---
+
+## 8. Website Design
+
+The YuxinChat interface was designed to be simple and consistent so that users can easily understand the administration system.
+
+The main pages use the same navigation bar, sidebar, colours, buttons and card layout. This helps users move between different parts of the application without learning a new layout for each page.
+
+### 8.1 Login Page
+
+The Login page is the starting page of YuxinChat.
+
+It contains:
+
+- YuxinChat application name
+- Username input
+- Password input
+- Login button
+- Error message for incorrect login details
+
+The page uses a simple layout because the main purpose is to allow the user to log in quickly.
+
+### 8.2 Dashboard
+
+The Dashboard is the main page after a successful login.
+
+It contains:
+
+- Current user's name and role
+- Navigation sidebar
+- User, group and channel information
+- Links to the administration pages
+- Logout button
+
+The available management options depend on the role of the logged-in user.
+
+### 8.3 User Administration Page
+
+The User Administration page is mainly designed for the Super Administrator.
+
+It allows the Super Administrator to:
+
+- View existing users
+- Create a new user
+- Select a user role
+- Delete a user
+
+The primary Super Administrator account cannot be deleted.
+
+### 8.4 Group Administration Page
+
+The Group Administration page is used to manage YuxinChat groups.
+
+It allows authorised users to:
+
+- View groups
+- Create groups
+- View group members
+- Add users to groups
+- Remove users from groups
+- Delete groups
+
+The General Community group is protected from deletion.
+
+### 8.5 Channel Administration Page
+
+The Channel Administration page displays channels under their assigned groups.
+
+Authorised users can:
+
+- View channels
+- Create a channel
+- Select the group for a channel
+- Delete a channel
+
+Standard users can view channel information but do not have the same administration permissions.
+
+### 8.6 Design Consistency
+
+The pages use a consistent visual design throughout the application.
+
+The main design choices include:
+
+- Blue and white colour scheme
+- Consistent top navigation bar
+- Consistent sidebar navigation
+- Cards for separating information
+- Clear buttons for administration actions
+- Success and error messages for user feedback
+- Responsive layouts for smaller screens
+
+This design keeps the Phase 1 prototype simple and makes the main administration functions easy to find.
