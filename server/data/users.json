@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "username": "yuxin",
+    "password": "yuxin666",
+    "displayName": "Yuxin Wang",
+    "email": "yuxin@example.com",
+    "role": "super-admin"
+  },
+  {
+    "id": 2,
+    "username": "groupadmin",
+    "password": "group123",
+    "displayName": "Group Administrator",
+    "email": "groupadmin@example.com",
+    "role": "group-admin"
+  },
+  {
+    "id": 3,
+    "username": "user1",
+    "password": "user123",
+    "displayName": "Standard User",
+    "email": "user1@example.com",
+    "role": "user"
+  }
+]

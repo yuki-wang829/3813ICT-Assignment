@@ -1,0 +1,588 @@
+<div class="groups-page">
+
+  <header class="topbar">
+
+    <a
+      class="brand"
+      routerLink="/dashboard"
+    >
+
+      <div class="brand-icon">
+        Y
+      </div>
+
+      <div>
+        <h1>YuxinChat</h1>
+        <p>Administration Portal</p>
+      </div>
+
+    </a>
+
+    <div class="topbar-actions">
+
+      <div class="user-summary">
+
+        <div class="avatar">
+          {{
+            currentUser?.displayName?.charAt(0)
+            || 'U'
+          }}
+        </div>
+
+        <div class="user-details">
+
+          <strong>
+            {{ currentUser?.displayName }}
+          </strong>
+
+          <span>
+            {{
+              getRoleLabel(
+                currentUser?.role || 'user'
+              )
+            }}
+          </span>
+
+        </div>
+
+      </div>
+
+      <button
+        class="logout-button"
+        type="button"
+        (click)="logout()"
+      >
+        Log out
+      </button>
+
+    </div>
+
+  </header>
+
+
+  <div class="page-layout">
+
+    <aside class="sidebar">
+
+      <nav
+        aria-label="Main navigation"
+      >
+
+        <a
+          class="nav-link"
+          routerLink="/dashboard"
+        >
+          <span class="nav-icon">⌂</span>
+          <span>Dashboard</span>
+        </a>
+
+        @if (isSuperAdmin()) {
+
+          <a
+            class="nav-link"
+            routerLink="/users"
+          >
+            <span class="nav-icon">U</span>
+            <span>Users</span>
+          </a>
+
+        }
+
+        <a
+          class="nav-link active"
+          routerLink="/groups"
+        >
+          <span class="nav-icon">G</span>
+          <span>Groups</span>
+        </a>
+
+        <a
+          class="nav-link"
+          routerLink="/channels"
+        >
+          <span class="nav-icon">#</span>
+          <span>Channels</span>
+        </a>
+
+      </nav>
+
+
+      <div class="sidebar-note">
+
+        <strong>
+          Phase 1 Prototype
+        </strong>
+
+        @if (isSuperAdmin()) {
+
+          <span>
+            Full group administration access.
+          </span>
+
+        } @else if (isGroupAdmin()) {
+
+          <span>
+            Group member management access.
+          </span>
+
+        } @else {
+
+          <span>
+            Group information is available in
+            read-only mode.
+          </span>
+
+        }
+
+      </div>
+
+    </aside>
+
+
+    <main class="page-content">
+
+      <section class="page-heading">
+
+        <div>
+
+          <p class="eyebrow">
+            GROUP ADMINISTRATION
+          </p>
+
+          <h2>
+            Manage groups
+          </h2>
+
+          @if (isStandardUser()) {
+
+            <p>
+              View your available YuxinChat
+              groups and group members.
+            </p>
+
+          } @else {
+
+            <p>
+              Manage communication groups and
+              assign registered users to the
+              correct communities.
+            </p>
+
+          }
+
+        </div>
+
+        <div class="group-count">
+
+          <strong>
+            {{ groups.length }}
+          </strong>
+
+          <span>
+            Total groups
+          </span>
+
+        </div>
+
+      </section>
+
+
+      @if (successMessage) {
+
+        <div
+          class="message success-message"
+          role="status"
+        >
+          {{ successMessage }}
+        </div>
+
+      }
+
+
+      @if (errorMessage) {
+
+        <div
+          class="message error-message"
+          role="alert"
+        >
+          {{ errorMessage }}
+        </div>
+
+      }
+
+
+      @if (isSuperAdmin()) {
+
+        <section class="create-card">
+
+          <div class="section-heading">
+
+            <div>
+
+              <p class="eyebrow">
+                CREATE GROUP
+              </p>
+
+              <h3>
+                Add a new group
+              </h3>
+
+            </div>
+
+            <p>
+              Enter a unique group name and
+              a short description.
+            </p>
+
+          </div>
+
+
+          <form
+            class="group-form"
+            (ngSubmit)="addGroup()"
+          >
+
+            <div class="form-group">
+
+              <label for="groupName">
+                Group name
+              </label>
+
+              <input
+                id="groupName"
+                name="groupName"
+                type="text"
+                placeholder="Enter a group name"
+                [(ngModel)]="newGroup.name"
+              />
+
+            </div>
+
+
+            <div
+              class="form-group description-field"
+            >
+
+              <label
+                for="groupDescription"
+              >
+                Description
+              </label>
+
+              <input
+                id="groupDescription"
+                name="groupDescription"
+                type="text"
+                placeholder="Enter a short group description"
+                [(ngModel)]="newGroup.description"
+              />
+
+            </div>
+
+
+            <button
+              class="primary-button"
+              type="submit"
+            >
+              Create group
+            </button>
+
+          </form>
+
+        </section>
+
+      }
+
+
+      <section class="groups-section">
+
+        <div class="section-heading">
+
+          <div>
+
+            <p class="eyebrow">
+              AVAILABLE GROUPS
+            </p>
+
+            <h3>
+              Group directory
+            </h3>
+
+          </div>
+
+          <p>
+            {{ groups.length }}
+            groups currently available.
+          </p>
+
+        </div>
+
+
+        <div class="groups-grid">
+
+          @for (
+            group of groups;
+            track group.id
+          ) {
+
+            <article class="group-card">
+
+              <div class="group-card-header">
+
+                <div class="group-title">
+
+                  <div class="group-icon">
+                    G
+                  </div>
+
+                  <div>
+
+                    <h4>
+                      {{ group.name }}
+                    </h4>
+
+                    <span>
+                      Group ID: {{ group.id }}
+                    </span>
+
+                  </div>
+
+                </div>
+
+
+                @if (isSuperAdmin()) {
+
+                  <button
+                    class="delete-button"
+                    type="button"
+                    [disabled]="
+                      group.name ===
+                      'General Community'
+                    "
+                    (click)="deleteGroup(group)"
+                  >
+                    Delete
+                  </button>
+
+                }
+
+              </div>
+
+
+              <p class="group-description">
+                {{ group.description }}
+              </p>
+
+
+              <div class="member-summary">
+
+                <strong>
+                  {{ group.members.length }}
+                </strong>
+
+                <span>
+
+                  {{
+                    group.members.length === 1
+                      ? 'member'
+                      : 'members'
+                  }}
+
+                </span>
+
+              </div>
+
+
+              <div class="member-section">
+
+                <h5>
+                  Group members
+                </h5>
+
+
+                <div class="member-list">
+
+                  @for (
+                    username of group.members;
+                    track username
+                  ) {
+
+                    <div class="member-item">
+
+                      <div class="member-profile">
+
+                        <div class="member-avatar">
+                          {{
+                            getDisplayName(
+                              username
+                            ).charAt(0)
+                          }}
+                        </div>
+
+                        <div>
+
+                          <strong>
+                            {{
+                              getDisplayName(
+                                username
+                              )
+                            }}
+                          </strong>
+
+                          <span>
+                            {{
+                              getUserRole(
+                                username
+                              )
+                            }}
+                          </span>
+
+                        </div>
+
+                      </div>
+
+
+                      @if (
+                        canManageMembers()
+                      ) {
+
+                        <button
+                          class="remove-member-button"
+                          type="button"
+                          (click)="
+                            removeMember(
+                              group,
+                              username
+                            )
+                          "
+                        >
+                          Remove
+                        </button>
+
+                      }
+
+                    </div>
+
+                  } @empty {
+
+                    <div
+                      class="empty-members"
+                    >
+                      No users have been assigned
+                      to this group.
+                    </div>
+
+                  }
+
+                </div>
+
+              </div>
+
+
+              @if (
+                canManageMembers()
+              ) {
+
+                <form
+                  class="member-form"
+                  (ngSubmit)="
+                    addMember(group)
+                  "
+                >
+
+                  <div class="form-group">
+
+                    <label
+                      [for]="
+                        'member-' + group.id
+                      "
+                    >
+                      Add a group member
+                    </label>
+
+                    <select
+                      [id]="
+                        'member-' + group.id
+                      "
+                      [name]="
+                        'member-' + group.id
+                      "
+                      [(ngModel)]="
+                        selectedUsers[group.id]
+                      "
+                    >
+
+                      <option value="">
+                        Select a user
+                      </option>
+
+                      @for (
+                        user of
+                        getAvailableUsers(group);
+                        track user.id
+                      ) {
+
+                        <option
+                          [value]="
+                            user.username
+                          "
+                        >
+
+                          {{
+                            user.displayName
+                          }}
+
+                          —
+
+                          {{
+                            getRoleLabel(
+                              user.role
+                            )
+                          }}
+
+                        </option>
+
+                      }
+
+                    </select>
+
+                  </div>
+
+
+                  <button
+                    class="secondary-button"
+                    type="submit"
+                    [disabled]="
+                      getAvailableUsers(group)
+                        .length === 0
+                    "
+                  >
+                    Add member
+                  </button>
+
+                </form>
+
+              }
+
+            </article>
+
+          } @empty {
+
+            <div class="empty-groups">
+
+              No groups are currently
+              available.
+
+            </div>
+
+          }
+
+        </div>
+
+      </section>
+
+    </main>
+
+  </div>
+
+</div>

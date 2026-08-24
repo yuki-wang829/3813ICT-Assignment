@@ -1,0 +1,63 @@
+[
+  {
+    "id": 1,
+    "name": "general",
+    "description": "General discussion for all YuxinChat users.",
+    "groupId": 1,
+    "members": [
+      "yuxin",
+      "groupadmin",
+      "user1"
+    ]
+  },
+  {
+    "id": 2,
+    "name": "announcements",
+    "description": "Important system and community announcements.",
+    "groupId": 1,
+    "members": [
+      "yuxin",
+      "groupadmin",
+      "user1"
+    ]
+  },
+  {
+    "id": 3,
+    "name": "project-planning",
+    "description": "Planning and coordination for the project team.",
+    "groupId": 2,
+    "members": [
+      "yuxin",
+      "groupadmin"
+    ]
+  },
+  {
+    "id": 4,
+    "name": "development",
+    "description": "Technical discussion and development updates.",
+    "groupId": 2,
+    "members": [
+      "yuxin"
+    ]
+  },
+  {
+    "id": 5,
+    "name": "study-help",
+    "description": "Questions and support for study activities.",
+    "groupId": 3,
+    "members": [
+      "yuxin",
+      "user1"
+    ]
+  },
+  {
+    "id": 6,
+    "name": "resources",
+    "description": "Useful learning resources and shared materials.",
+    "groupId": 3,
+    "members": [
+      "yuxin",
+      "user1"
+    ]
+  }
+]

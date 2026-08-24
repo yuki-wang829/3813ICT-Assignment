@@ -1,0 +1,31 @@
+[
+  {
+    "id": 1,
+    "name": "General Community",
+    "description": "Main group for all registered YuxinChat users.",
+    "members": [
+      "yuxin",
+      "groupadmin",
+      "user1"
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Project Team",
+    "description": "Group for project planning and collaboration.",
+    "members": [
+      "yuxin",
+      "groupadmin",
+      "user1"
+    ]
+  },
+  {
+    "id": 3,
+    "name": "Study Group",
+    "description": "Group for study discussions and learning activities.",
+    "members": [
+      "yuxin",
+      "user1"
+    ]
+  }
+]

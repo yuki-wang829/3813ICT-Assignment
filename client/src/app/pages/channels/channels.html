@@ -1,0 +1,500 @@
+<div class="channels-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/dashboard">
+      <div class="brand-icon">Y</div>
+
+      <div>
+        <h1>YuxinChat</h1>
+        <p>Administration Portal</p>
+      </div>
+    </a>
+
+    <div class="topbar-actions">
+      <div class="user-summary">
+        <div class="avatar">
+          {{ currentUser?.displayName?.charAt(0) || 'U' }}
+        </div>
+
+        <div class="user-details">
+          <strong>{{ currentUser?.displayName }}</strong>
+
+          <span>
+            {{ getRoleLabel(currentUser?.role || 'user') }}
+          </span>
+        </div>
+      </div>
+
+      <button
+        class="logout-button"
+        type="button"
+        (click)="logout()"
+      >
+        Log out
+      </button>
+    </div>
+  </header>
+
+  <div class="page-layout">
+    <aside class="sidebar">
+      <nav aria-label="Main navigation">
+        <a
+          class="nav-link"
+          routerLink="/dashboard"
+        >
+          <span class="nav-icon">⌂</span>
+          <span>Dashboard</span>
+        </a>
+
+        @if (isSuperAdmin()) {
+          <a
+            class="nav-link"
+            routerLink="/users"
+          >
+            <span class="nav-icon">U</span>
+            <span>Users</span>
+          </a>
+        }
+
+        <a
+          class="nav-link"
+          routerLink="/groups"
+        >
+          <span class="nav-icon">G</span>
+          <span>Groups</span>
+        </a>
+
+        <a
+          class="nav-link active"
+          routerLink="/channels"
+        >
+          <span class="nav-icon">#</span>
+          <span>Channels</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-note">
+        <strong>Phase 1 Prototype</strong>
+
+        @if (canManageChannels()) {
+          <span>
+            Channel management access is enabled.
+          </span>
+        } @else {
+          <span>
+            Channel information is available in read-only mode.
+          </span>
+        }
+      </div>
+    </aside>
+
+    <main class="page-content">
+
+      <section class="page-heading">
+        <div>
+          <p class="eyebrow">
+            CHANNEL ADMINISTRATION
+          </p>
+
+          <h2>
+            Manage channels
+          </h2>
+
+          @if (isStandardUser()) {
+            <p>
+              View available YuxinChat channels and their members.
+            </p>
+          } @else {
+            <p>
+              Create channels and assign users to communication
+              channels within each group.
+            </p>
+          }
+        </div>
+
+        <div class="channel-count">
+          <strong>
+            {{ channels.length }}
+          </strong>
+
+          <span>
+            Total channels
+          </span>
+        </div>
+      </section>
+
+      @if (successMessage) {
+        <div
+          class="message success-message"
+          role="status"
+        >
+          {{ successMessage }}
+        </div>
+      }
+
+      @if (errorMessage) {
+        <div
+          class="message error-message"
+          role="alert"
+        >
+          {{ errorMessage }}
+        </div>
+      }
+
+      @if (canManageChannels()) {
+        <section class="create-card">
+
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">
+                CREATE CHANNEL
+              </p>
+
+              <h3>
+                Add a new channel
+              </h3>
+            </div>
+
+            <p>
+              Channel names are automatically converted to a
+              web-friendly format.
+            </p>
+          </div>
+
+          <form
+            class="channel-form"
+            (ngSubmit)="addChannel()"
+          >
+
+            <div class="form-group">
+              <label for="channelName">
+                Channel name
+              </label>
+
+              <div class="channel-input">
+                <span>#</span>
+
+                <input
+                  id="channelName"
+                  name="channelName"
+                  type="text"
+                  placeholder="Enter a channel name"
+                  [(ngModel)]="newChannel.name"
+                />
+              </div>
+            </div>
+
+            <div class="form-group description-field">
+              <label for="channelDescription">
+                Description
+              </label>
+
+              <input
+                id="channelDescription"
+                name="channelDescription"
+                type="text"
+                placeholder="Enter a short channel description"
+                [(ngModel)]="newChannel.description"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="channelGroup">
+                Assigned group
+              </label>
+
+              <select
+                id="channelGroup"
+                name="channelGroup"
+                [(ngModel)]="newChannel.groupId"
+              >
+                @for (group of groups; track group.id) {
+                  <option [ngValue]="group.id">
+                    {{ group.name }}
+                  </option>
+                }
+              </select>
+            </div>
+
+            <button
+              class="primary-button"
+              type="submit"
+              [disabled]="groups.length === 0"
+            >
+              Create channel
+            </button>
+
+          </form>
+        </section>
+      }
+
+      <section class="channels-section">
+
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">
+              AVAILABLE CHANNELS
+            </p>
+
+            <h3>
+              Channel directory
+            </h3>
+          </div>
+
+          <p>
+            {{ channels.length }} channels currently available.
+          </p>
+        </div>
+
+        <div class="group-sections">
+
+          @for (group of groups; track group.id) {
+
+            <section class="group-channel-card">
+
+              <div class="group-card-heading">
+
+                <div class="group-title">
+                  <div class="group-icon">
+                    G
+                  </div>
+
+                  <div>
+                    <h4>
+                      {{ group.name }}
+                    </h4>
+
+                    <span>
+                      {{ getGroupMemberCount(group.id) }}
+
+                      {{
+                        getGroupMemberCount(group.id) === 1
+                          ? 'member'
+                          : 'members'
+                      }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="group-channel-count">
+                  <strong>
+                    {{ getChannelsForGroup(group.id).length }}
+                  </strong>
+
+                  <span>
+                    {{
+                      getChannelsForGroup(group.id).length === 1
+                        ? 'channel'
+                        : 'channels'
+                    }}
+                  </span>
+                </div>
+
+              </div>
+
+              <div class="channel-list">
+
+                @for (
+                  channel of getChannelsForGroup(group.id);
+                  track channel.id
+                ) {
+
+                  <article class="channel-item">
+
+                    <div class="channel-details">
+
+                      <div class="channel-icon">
+                        #
+                      </div>
+
+                      <div>
+                        <h5>
+                          #{{ channel.name }}
+                        </h5>
+
+                        <p>
+                          {{ channel.description }}
+                        </p>
+
+                        <span>
+                          Channel ID: {{ channel.id }}
+                          ·
+                          {{ getGroupName(channel.groupId) }}
+                        </span>
+                      </div>
+
+                    </div>
+
+                    @if (canManageChannels()) {
+                      <button
+                        class="delete-button"
+                        type="button"
+                        [disabled]="
+                          channel.name === 'general' &&
+                          channel.groupId === 1
+                        "
+                        (click)="deleteChannel(channel)"
+                      >
+                        Delete
+                      </button>
+                    }
+
+                  </article>
+
+                  <div class="channel-members">
+
+                    <div class="member-heading">
+                      <strong>
+                        Channel Members
+                      </strong>
+
+                      <span>
+                        {{ channel.members.length }}
+                        {{
+                          channel.members.length === 1
+                            ? 'member'
+                            : 'members'
+                        }}
+                      </span>
+                    </div>
+
+                    <div class="member-list">
+
+                      @for (
+                        username of channel.members;
+                        track username
+                      ) {
+
+                        <div class="member-item">
+
+                          <div class="member-information">
+
+                            <div class="member-avatar">
+                              {{
+                                getDisplayName(username).charAt(0)
+                              }}
+                            </div>
+
+                            <div>
+                              <strong>
+                                {{ getDisplayName(username) }}
+                              </strong>
+
+                              <span>
+                                {{ getUserRole(username) }}
+                              </span>
+                            </div>
+
+                          </div>
+
+                          @if (canManageChannels()) {
+                            <button
+                              class="remove-member-button"
+                              type="button"
+                              (click)="
+                                removeMember(
+                                  channel,
+                                  username
+                                )
+                              "
+                            >
+                              Remove
+                            </button>
+                          }
+
+                        </div>
+
+                      } @empty {
+
+                        <div class="empty-members">
+                          No users have been assigned to this channel.
+                        </div>
+
+                      }
+
+                    </div>
+
+                    @if (canManageChannels()) {
+
+                      <div class="add-member-form">
+
+                        <select
+                          [name]="
+                            'channelMember' + channel.id
+                          "
+                          [(ngModel)]="
+                            selectedUsers[channel.id]
+                          "
+                        >
+
+                          <option value="">
+                            Select group member
+                          </option>
+
+                          @for (
+                            user of getAvailableUsers(channel);
+                            track user.id
+                          ) {
+
+                            <option
+                              [value]="user.username"
+                            >
+                              {{ user.displayName }}
+                              -
+                              {{ getRoleLabel(user.role) }}
+                            </option>
+
+                          }
+
+                        </select>
+
+                        <button
+                          class="add-member-button"
+                          type="button"
+                          [disabled]="
+                            getAvailableUsers(channel).length === 0
+                          "
+                          (click)="addMember(channel)"
+                        >
+                          Add Member
+                        </button>
+
+                      </div>
+
+                      @if (
+                        getAvailableUsers(channel).length === 0
+                      ) {
+                        <p class="member-note">
+                          All available group members are already
+                          assigned to this channel.
+                        </p>
+                      }
+
+                    }
+
+                  </div>
+
+                } @empty {
+
+                  <div class="empty-channels">
+                    No channels have been created for this group.
+                  </div>
+
+                }
+
+              </div>
+            </section>
+
+          } @empty {
+
+            <div class="empty-groups">
+              No groups are available.
+            </div>
+
+          }
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>

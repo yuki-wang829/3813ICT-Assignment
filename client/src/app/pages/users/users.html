@@ -1,0 +1,234 @@
+<div class="users-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/dashboard">
+      <div class="brand-icon">Y</div>
+
+      <div>
+        <h1>YuxinChat</h1>
+        <p>Administration Portal</p>
+      </div>
+    </a>
+
+    <div class="topbar-actions">
+      <div class="user-summary">
+        <div class="avatar">
+          {{ currentUser?.displayName?.charAt(0) || 'U' }}
+        </div>
+
+        <div class="user-details">
+          <strong>{{ currentUser?.displayName }}</strong>
+          <span>{{ getRoleLabel(currentUser?.role || 'user') }}</span>
+        </div>
+      </div>
+
+      <button class="logout-button" type="button" (click)="logout()">
+        Log out
+      </button>
+    </div>
+  </header>
+
+  <div class="page-layout">
+    <aside class="sidebar">
+      <nav aria-label="Main navigation">
+        <a class="nav-link" routerLink="/dashboard">
+          <span class="nav-icon">⌂</span>
+          <span>Dashboard</span>
+        </a>
+
+        <a class="nav-link active" routerLink="/users">
+          <span class="nav-icon">U</span>
+          <span>Users</span>
+        </a>
+
+        <a class="nav-link" routerLink="/groups">
+          <span class="nav-icon">G</span>
+          <span>Groups</span>
+        </a>
+
+        <a class="nav-link" routerLink="/channels">
+          <span class="nav-icon">#</span>
+          <span>Channels</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-note">
+        <strong>Phase 1 Prototype</strong>
+        <span>User data will later be stored in a server-side JSON file.</span>
+      </div>
+    </aside>
+
+    <main class="page-content">
+      <section class="page-heading">
+        <div>
+          <p class="eyebrow">USER ADMINISTRATION</p>
+          <h2>Manage users</h2>
+
+          <p>
+            Create user accounts, assign permission levels and review
+            registered YuxinChat users.
+          </p>
+        </div>
+
+        <div class="user-count">
+          <strong>{{ users.length }}</strong>
+          <span>Total users</span>
+        </div>
+      </section>
+
+      @if (successMessage) {
+        <div class="message success-message" role="status">
+          {{ successMessage }}
+        </div>
+      }
+
+      @if (errorMessage) {
+        <div class="message error-message" role="alert">
+          {{ errorMessage }}
+        </div>
+      }
+
+      <section class="create-card">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">CREATE ACCOUNT</p>
+            <h3>Add a new user</h3>
+          </div>
+
+          <p>All fields are required.</p>
+        </div>
+
+        <form class="user-form" (ngSubmit)="addUser()">
+          <div class="form-group">
+            <label for="displayName">Display name</label>
+
+            <input
+              id="displayName"
+              name="displayName"
+              type="text"
+              placeholder="Enter the user's full name"
+              [(ngModel)]="newUser.displayName"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="username">Username</label>
+
+            <input
+              id="username"
+              name="username"
+              type="text"
+              placeholder="Enter a username"
+              [(ngModel)]="newUser.username"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email address</label>
+
+            <input
+              id="email"
+              name="email"
+              type="email"
+              placeholder="Enter an email address"
+              [(ngModel)]="newUser.email"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="role">Permission level</label>
+
+            <select
+              id="role"
+              name="role"
+              [(ngModel)]="newUser.role"
+            >
+              <option value="user">Standard User</option>
+              <option value="group-admin">Group Administrator</option>
+              <option value="super-admin">Super Administrator</option>
+            </select>
+          </div>
+
+          <button class="primary-button" type="submit">
+            Create user
+          </button>
+        </form>
+      </section>
+
+      <section class="users-section">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">REGISTERED USERS</p>
+            <h3>User directory</h3>
+          </div>
+
+          <p>{{ users.length }} accounts currently available.</p>
+        </div>
+
+        <div class="table-card">
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Username</th>
+                  <th>Email</th>
+                  <th>Permission level</th>
+                  <th class="actions-heading">Actions</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                @for (user of users; track user.id) {
+                  <tr>
+                    <td>
+                      <div class="user-cell">
+                        <div class="table-avatar">
+                          {{ user.displayName.charAt(0) }}
+                        </div>
+
+                        <div>
+                          <strong>{{ user.displayName }}</strong>
+                          <span>ID: {{ user.id }}</span>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td>{{ user.username }}</td>
+                    <td>{{ user.email }}</td>
+
+                    <td>
+                      <span
+                        class="role-badge"
+                        [class.super-admin]="user.role === 'super-admin'"
+                        [class.group-admin]="user.role === 'group-admin'"
+                      >
+                        {{ getRoleLabel(user.role) }}
+                      </span>
+                    </td>
+
+                    <td class="actions-cell">
+                      <button
+                        class="delete-button"
+                        type="button"
+                        [disabled]="user.username === 'yuxin'"
+                        (click)="deleteUser(user)"
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td class="empty-state" colspan="5">
+                      No users are currently available.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>

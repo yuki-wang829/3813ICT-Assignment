@@ -1,0 +1,393 @@
+<div class="dashboard-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/dashboard">
+      <div class="brand-icon">Y</div>
+
+      <div>
+        <h1>YuxinChat</h1>
+        <p>Administration Portal</p>
+      </div>
+    </a>
+
+    <div class="topbar-actions">
+      <div class="user-summary">
+        <div class="avatar">
+          {{ currentUser?.displayName?.charAt(0) || 'U' }}
+        </div>
+
+        <div class="user-details">
+          <strong>
+            {{ currentUser?.displayName }}
+          </strong>
+
+          <span>
+            {{ roleLabel }}
+          </span>
+        </div>
+      </div>
+
+      <button
+        class="logout-button"
+        type="button"
+        (click)="logout()"
+      >
+        Log out
+      </button>
+    </div>
+  </header>
+
+  <div class="dashboard-layout">
+    <aside class="sidebar">
+      <nav aria-label="Main navigation">
+        <a
+          class="nav-link active"
+          routerLink="/dashboard"
+        >
+          <span class="nav-icon">⌂</span>
+          <span>Dashboard</span>
+        </a>
+
+        @if (currentUser?.role === 'super-admin') {
+          <a
+            class="nav-link"
+            routerLink="/users"
+          >
+            <span class="nav-icon">U</span>
+            <span>Users</span>
+          </a>
+        }
+
+        <a
+          class="nav-link"
+          routerLink="/groups"
+        >
+          <span class="nav-icon">G</span>
+          <span>Groups</span>
+        </a>
+
+        <a
+          class="nav-link"
+          routerLink="/channels"
+        >
+          <span class="nav-icon">#</span>
+          <span>Channels</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-note">
+        <strong>Phase 1</strong>
+
+        @if (currentUser?.role === 'super-admin') {
+          <span>
+            Full system administration access.
+          </span>
+        } @else if (currentUser?.role === 'group-admin') {
+          <span>
+            Group and channel management access.
+          </span>
+        } @else {
+          <span>
+            Standard user access.
+          </span>
+        }
+      </div>
+    </aside>
+
+    <main class="dashboard-content">
+      <section class="welcome-section">
+        <div>
+          <p class="eyebrow">
+            DASHBOARD
+          </p>
+
+          <h2>
+            Welcome back, {{ currentUser?.displayName }}.
+          </h2>
+
+          @if (currentUser?.role === 'super-admin') {
+            <p>
+              Manage users, groups and channels from your
+              YuxinChat administration portal.
+            </p>
+          } @else if (currentUser?.role === 'group-admin') {
+            <p>
+              Manage group members and communication channels
+              within YuxinChat.
+            </p>
+          } @else {
+            <p>
+              View your available groups and communication
+              channels in YuxinChat.
+            </p>
+          }
+        </div>
+
+        <div class="status-badge">
+          <span class="status-dot"></span>
+          System online
+        </div>
+      </section>
+
+      <section
+        class="stats-grid"
+        aria-label="Application statistics"
+      >
+        @if (currentUser?.role === 'super-admin') {
+          <article class="stat-card">
+            <div class="stat-icon">U</div>
+
+            <div>
+              <p>Total users</p>
+              <strong>3</strong>
+              <span>Registered accounts</span>
+            </div>
+          </article>
+        }
+
+        <article class="stat-card">
+          <div class="stat-icon">G</div>
+
+          <div>
+            <p>Total groups</p>
+            <strong>3</strong>
+            <span>Active groups</span>
+          </div>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-icon">#</div>
+
+          <div>
+            <p>Total channels</p>
+            <strong>6</strong>
+            <span>Available channels</span>
+          </div>
+        </article>
+      </section>
+
+      <section class="management-section">
+        <div class="section-heading">
+          <div>
+            @if (currentUser?.role === 'user') {
+              <p class="eyebrow">
+                ACCESS
+              </p>
+
+              <h3>
+                Available areas
+              </h3>
+            } @else {
+              <p class="eyebrow">
+                MANAGEMENT
+              </p>
+
+              <h3>
+                Administration tools
+              </h3>
+            }
+          </div>
+
+          @if (currentUser?.role === 'super-admin') {
+            <p>
+              Select an area to manage the YuxinChat application.
+            </p>
+          } @else if (currentUser?.role === 'group-admin') {
+            <p>
+              Select an area to manage groups and channels.
+            </p>
+          } @else {
+            <p>
+              Select an area to view available information.
+            </p>
+          }
+        </div>
+
+        <div class="management-grid">
+          @if (currentUser?.role === 'super-admin') {
+            <a
+              class="management-card"
+              routerLink="/users"
+            >
+              <div class="card-icon">
+                U
+              </div>
+
+              <div>
+                <h4>
+                  User management
+                </h4>
+
+                <p>
+                  Create accounts, review roles and manage
+                  registered users.
+                </p>
+              </div>
+
+              <span class="card-arrow">
+                →
+              </span>
+            </a>
+          }
+
+          <a
+            class="management-card"
+            routerLink="/groups"
+          >
+            <div class="card-icon">
+              G
+            </div>
+
+            <div>
+              @if (currentUser?.role === 'super-admin') {
+                <h4>
+                  Group management
+                </h4>
+
+                <p>
+                  Create groups and assign users to the correct
+                  communities.
+                </p>
+              } @else if (currentUser?.role === 'group-admin') {
+                <h4>
+                  Group management
+                </h4>
+
+                <p>
+                  Review groups and manage group membership.
+                </p>
+              } @else {
+                <h4>
+                  Groups
+                </h4>
+
+                <p>
+                  View available groups and group members.
+                </p>
+              }
+            </div>
+
+            <span class="card-arrow">
+              →
+            </span>
+          </a>
+
+          <a
+            class="management-card"
+            routerLink="/channels"
+          >
+            <div class="card-icon">
+              #
+            </div>
+
+            <div>
+              @if (
+                currentUser?.role === 'super-admin' ||
+                currentUser?.role === 'group-admin'
+              ) {
+                <h4>
+                  Channel management
+                </h4>
+
+                <p>
+                  Create channels and organise communication
+                  within groups.
+                </p>
+              } @else {
+                <h4>
+                  Channels
+                </h4>
+
+                <p>
+                  View available communication channels.
+                </p>
+              }
+            </div>
+
+            <span class="card-arrow">
+              →
+            </span>
+          </a>
+        </div>
+      </section>
+
+      <section class="activity-section">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">
+              SYSTEM STATUS
+            </p>
+
+            <h3>
+              Phase 1 overview
+            </h3>
+          </div>
+        </div>
+
+        <div class="activity-card">
+          <div class="activity-item">
+            <div class="activity-icon">
+              ✓
+            </div>
+
+            <div>
+              <strong>
+                Successful login
+              </strong>
+
+              <p>
+                {{ currentUser?.displayName }}
+                signed in successfully.
+              </p>
+            </div>
+
+            <span>
+              Active
+            </span>
+          </div>
+
+          <div class="activity-item">
+            <div class="activity-icon">
+              U
+            </div>
+
+            <div>
+              <strong>
+                Role-based access
+              </strong>
+
+              <p>
+                The interface is configured for the
+                {{ roleLabel }} permission level.
+              </p>
+            </div>
+
+            <span>
+              Enabled
+            </span>
+          </div>
+
+          <div class="activity-item">
+            <div class="activity-icon">
+              JSON
+            </div>
+
+            <div>
+              <strong>
+                Server-side data
+              </strong>
+
+              <p>
+                User, group and channel data is stored
+                persistently in server-side JSON files.
+              </p>
+            </div>
+
+            <span>
+              Connected
+            </span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>

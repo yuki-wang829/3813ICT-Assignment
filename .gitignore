@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Angular build files
+client/.angular/
+client/dist/
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
