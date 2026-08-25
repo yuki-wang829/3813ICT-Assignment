@@ -56,6 +56,7 @@ export class Users implements OnInit {
 
   newUser = {
     username: '',
+    password: '',
     email: '',
     displayName: '',
     role: 'user' as UserRole,
@@ -200,6 +201,9 @@ export class Users implements OnInit {
     const username =
       this.newUser.username.trim();
 
+    const password =
+      this.newUser.password.trim();
+
     const email =
       this.newUser.email.trim();
 
@@ -208,6 +212,7 @@ export class Users implements OnInit {
 
     if (
       !username ||
+      !password ||
       !email ||
       !displayName
     ) {
@@ -221,8 +226,7 @@ export class Users implements OnInit {
     const usernameExists =
       this.users.some(
         (user) =>
-          user.username
-            .toLowerCase() ===
+          user.username.toLowerCase() ===
           username.toLowerCase()
       );
 
@@ -237,8 +241,7 @@ export class Users implements OnInit {
     const emailExists =
       this.users.some(
         (user) =>
-          user.email
-            .toLowerCase() ===
+          user.email.toLowerCase() ===
           email.toLowerCase()
       );
 
@@ -254,14 +257,9 @@ export class Users implements OnInit {
       NewUserRequest = {
 
       username,
-
-      password:
-        'password123',
-
+      password,
       email,
-
       displayName,
-
       role:
         this.newUser.role
     };
@@ -282,6 +280,7 @@ export class Users implements OnInit {
 
           this.newUser = {
             username: '',
+            password: '',
             email: '',
             displayName: '',
             role: 'user',

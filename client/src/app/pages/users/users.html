@@ -16,12 +16,21 @@
         </div>
 
         <div class="user-details">
-          <strong>{{ currentUser?.displayName }}</strong>
-          <span>{{ getRoleLabel(currentUser?.role || 'user') }}</span>
+          <strong>
+            {{ currentUser?.displayName }}
+          </strong>
+
+          <span>
+            {{ getRoleLabel(currentUser?.role || 'user') }}
+          </span>
         </div>
       </div>
 
-      <button class="logout-button" type="button" (click)="logout()">
+      <button
+        class="logout-button"
+        type="button"
+        (click)="logout()"
+      >
         Log out
       </button>
     </div>
@@ -30,22 +39,34 @@
   <div class="page-layout">
     <aside class="sidebar">
       <nav aria-label="Main navigation">
-        <a class="nav-link" routerLink="/dashboard">
+        <a
+          class="nav-link"
+          routerLink="/dashboard"
+        >
           <span class="nav-icon">⌂</span>
           <span>Dashboard</span>
         </a>
 
-        <a class="nav-link active" routerLink="/users">
+        <a
+          class="nav-link active"
+          routerLink="/users"
+        >
           <span class="nav-icon">U</span>
           <span>Users</span>
         </a>
 
-        <a class="nav-link" routerLink="/groups">
+        <a
+          class="nav-link"
+          routerLink="/groups"
+        >
           <span class="nav-icon">G</span>
           <span>Groups</span>
         </a>
 
-        <a class="nav-link" routerLink="/channels">
+        <a
+          class="nav-link"
+          routerLink="/channels"
+        >
           <span class="nav-icon">#</span>
           <span>Channels</span>
         </a>
@@ -53,36 +74,56 @@
 
       <div class="sidebar-note">
         <strong>Phase 1 Prototype</strong>
-        <span>User data will later be stored in a server-side JSON file.</span>
+
+        <span>
+          User data is stored persistently in a
+          server-side JSON file.
+        </span>
       </div>
     </aside>
 
     <main class="page-content">
       <section class="page-heading">
         <div>
-          <p class="eyebrow">USER ADMINISTRATION</p>
-          <h2>Manage users</h2>
+          <p class="eyebrow">
+            USER ADMINISTRATION
+          </p>
+
+          <h2>
+            Manage users
+          </h2>
 
           <p>
-            Create user accounts, assign permission levels and review
-            registered YuxinChat users.
+            Create user accounts, assign permission levels
+            and review registered YuxinChat users.
           </p>
         </div>
 
         <div class="user-count">
-          <strong>{{ users.length }}</strong>
-          <span>Total users</span>
+          <strong>
+            {{ users.length }}
+          </strong>
+
+          <span>
+            Total users
+          </span>
         </div>
       </section>
 
       @if (successMessage) {
-        <div class="message success-message" role="status">
+        <div
+          class="message success-message"
+          role="status"
+        >
           {{ successMessage }}
         </div>
       }
 
       @if (errorMessage) {
-        <div class="message error-message" role="alert">
+        <div
+          class="message error-message"
+          role="alert"
+        >
           {{ errorMessage }}
         </div>
       }
@@ -90,16 +131,28 @@
       <section class="create-card">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">CREATE ACCOUNT</p>
-            <h3>Add a new user</h3>
+            <p class="eyebrow">
+              CREATE ACCOUNT
+            </p>
+
+            <h3>
+              Add a new user
+            </h3>
           </div>
 
-          <p>All fields are required.</p>
+          <p>
+            All fields are required.
+          </p>
         </div>
 
-        <form class="user-form" (ngSubmit)="addUser()">
+        <form
+          class="user-form"
+          (ngSubmit)="addUser()"
+        >
           <div class="form-group">
-            <label for="displayName">Display name</label>
+            <label for="displayName">
+              Display name
+            </label>
 
             <input
               id="displayName"
@@ -111,7 +164,9 @@
           </div>
 
           <div class="form-group">
-            <label for="username">Username</label>
+            <label for="username">
+              Username
+            </label>
 
             <input
               id="username"
@@ -123,7 +178,9 @@
           </div>
 
           <div class="form-group">
-            <label for="email">Email address</label>
+            <label for="email">
+              Email address
+            </label>
 
             <input
               id="email"
@@ -135,20 +192,47 @@
           </div>
 
           <div class="form-group">
-            <label for="role">Permission level</label>
+            <label for="password">
+              Password
+            </label>
+
+            <input
+              id="password"
+              name="password"
+              type="password"
+              placeholder="Enter a password"
+              [(ngModel)]="newUser.password"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="role">
+              Permission level
+            </label>
 
             <select
               id="role"
               name="role"
               [(ngModel)]="newUser.role"
             >
-              <option value="user">Standard User</option>
-              <option value="group-admin">Group Administrator</option>
-              <option value="super-admin">Super Administrator</option>
+              <option value="user">
+                Standard User
+              </option>
+
+              <option value="group-admin">
+                Group Administrator
+              </option>
+
+              <option value="super-admin">
+                Super Administrator
+              </option>
             </select>
           </div>
 
-          <button class="primary-button" type="submit">
+          <button
+            class="primary-button"
+            type="submit"
+          >
             Create user
           </button>
         </form>
@@ -157,11 +241,18 @@
       <section class="users-section">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">REGISTERED USERS</p>
-            <h3>User directory</h3>
+            <p class="eyebrow">
+              REGISTERED USERS
+            </p>
+
+            <h3>
+              User directory
+            </h3>
           </div>
 
-          <p>{{ users.length }} accounts currently available.</p>
+          <p>
+            {{ users.length }} accounts currently available.
+          </p>
         </div>
 
         <div class="table-card">
@@ -173,7 +264,9 @@
                   <th>Username</th>
                   <th>Email</th>
                   <th>Permission level</th>
-                  <th class="actions-heading">Actions</th>
+                  <th class="actions-heading">
+                    Actions
+                  </th>
                 </tr>
               </thead>
 
@@ -187,20 +280,34 @@
                         </div>
 
                         <div>
-                          <strong>{{ user.displayName }}</strong>
-                          <span>ID: {{ user.id }}</span>
+                          <strong>
+                            {{ user.displayName }}
+                          </strong>
+
+                          <span>
+                            ID: {{ user.id }}
+                          </span>
                         </div>
                       </div>
                     </td>
 
-                    <td>{{ user.username }}</td>
-                    <td>{{ user.email }}</td>
+                    <td>
+                      {{ user.username }}
+                    </td>
+
+                    <td>
+                      {{ user.email }}
+                    </td>
 
                     <td>
                       <span
                         class="role-badge"
-                        [class.super-admin]="user.role === 'super-admin'"
-                        [class.group-admin]="user.role === 'group-admin'"
+                        [class.super-admin]="
+                          user.role === 'super-admin'
+                        "
+                        [class.group-admin]="
+                          user.role === 'group-admin'
+                        "
                       >
                         {{ getRoleLabel(user.role) }}
                       </span>
@@ -210,7 +317,9 @@
                       <button
                         class="delete-button"
                         type="button"
-                        [disabled]="user.username === 'yuxin'"
+                        [disabled]="
+                          user.username === 'yuxin'
+                        "
                         (click)="deleteUser(user)"
                       >
                         Delete
@@ -219,7 +328,10 @@
                   </tr>
                 } @empty {
                   <tr>
-                    <td class="empty-state" colspan="5">
+                    <td
+                      class="empty-state"
+                      colspan="5"
+                    >
                       No users are currently available.
                     </td>
                   </tr>
