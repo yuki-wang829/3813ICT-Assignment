@@ -1074,8 +1074,7 @@ The implemented Angular prototype follows the same general structure as these de
 
 ## 9.1 Login Page Storyboard
 
-![Login Page Storyboard](docs/storyboards/login-storyboard.png)
-
+![Login Page Storyboard](docs/storyboards/login.png)
 The Login page uses a two-section desktop layout.
 
 The left side contains:
@@ -1116,7 +1115,7 @@ Authentication Request
 
 ## 9.2 Dashboard Storyboard
 
-![Dashboard Storyboard](docs/storyboards/dashboard-storyboard.png)
+![Dashboard Storyboard](docs/storyboards/dashboard.png)
 
 The Dashboard is the main page displayed after login.
 
@@ -1145,8 +1144,7 @@ The available options change depending on the user's permission level.
 
 ## 9.3 User Administration Storyboard
 
-![Users Page Storyboard](docs/storyboards/users-storyboard.png)
-
+![Users Page Storyboard](docs/storyboards/users.png)
 The User Administration page is designed for the Super Administrator.
 
 The page contains:
@@ -1178,8 +1176,7 @@ The primary Super Administrator account is protected from deletion.
 
 ## 9.4 Group Administration Storyboard
 
-![Groups Page Storyboard](docs/storyboards/groups-storyboard.png)
-
+![Groups Page Storyboard](docs/storyboards/groups.png)
 The Group Administration page provides group and group member management.
 
 The page contains:
@@ -1218,8 +1215,7 @@ The General Community group is protected from deletion.
 
 ## 9.5 Channel Administration Storyboard
 
-![Channels Page Storyboard](docs/storyboards/channels-storyboard.png)
-
+![Channels Page Storyboard](docs/storyboards/channel.png)
 The Channel Administration page provides channel and channel member management.
 
 ### Create Channel
