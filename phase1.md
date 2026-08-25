@@ -34,6 +34,7 @@ The Phase 1 prototype provides the main structure for the YuxinChat application 
 Git and GitHub are used for version control during the development of YuxinChat.
 
 ## 2.1 Repository Structure
+## 2.1 Repository Structure
 
 The project is separated into a client side and a server side.
 
@@ -65,11 +66,11 @@ The project is separated into a client side and a server side.
 │
 ├── docs/
 │   └── storyboards/
-│       ├── login-storyboard.png
-│       ├── dashboard-storyboard.png
-│       ├── users-storyboard.png
-│       ├── groups-storyboard.png
-│       └── channels-storyboard.png
+│       ├── login.png
+│       ├── dashboard.png
+│       ├── users.png
+│       ├── groups.png
+│       └── channel.png
 │
 ├── README.md
 └── phase1.md
