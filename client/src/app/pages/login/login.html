@@ -12,10 +12,13 @@
     <div class="welcome-content">
       <p class="eyebrow">3813ICT PROJECT</p>
 
-      <h2>Connect, collaborate and communicate.</h2>
+      <h2>
+        Connect, collaborate and communicate.
+      </h2>
 
       <p class="description">
-        A simple and secure chat platform for users, groups and channels.
+        A simple and secure chat platform for users,
+        groups and channels.
       </p>
 
       <div class="feature-list">
@@ -36,7 +39,9 @@
       </div>
     </div>
 
-    <p class="copyright">© 2026 YuxinChat</p>
+    <p class="copyright">
+      © 2026 YuxinChat
+    </p>
   </section>
 
   <main class="login-panel">
@@ -47,14 +52,27 @@
       </div>
 
       <div class="login-heading">
-        <p class="eyebrow">WELCOME BACK</p>
-        <h2>Sign in to your account</h2>
-        <p>Enter your username and password to continue.</p>
+        <p class="eyebrow">
+          WELCOME BACK
+        </p>
+
+        <h2>
+          Sign in to your account
+        </h2>
+
+        <p>
+          Enter your username and password to continue.
+        </p>
       </div>
 
-      <form class="login-form" (ngSubmit)="login()">
+      <form
+        class="login-form"
+        (ngSubmit)="login()"
+      >
         <div class="form-group">
-          <label for="username">Username</label>
+          <label for="username">
+            Username
+          </label>
 
           <input
             id="username"
@@ -67,7 +85,9 @@
         </div>
 
         <div class="form-group">
-          <label for="password">Password</label>
+          <label for="password">
+            Password
+          </label>
 
           <input
             id="password"
@@ -79,42 +99,44 @@
           />
         </div>
 
-        @if (errorMessage()) {
-          <div class="error-message" role="alert">
-            {{ errorMessage() }}
+        @if (errorMessage) {
+          <div
+            class="error-message"
+            role="alert"
+          >
+            {{ errorMessage }}
           </div>
         }
-
-        <div class="form-options">
-          <label class="remember-option">
-            <input
-              name="rememberMe"
-              type="checkbox"
-              [(ngModel)]="rememberMe"
-            />
-            <span>Remember me</span>
-          </label>
-
-          <button class="text-button" type="button">
-            Need help?
-          </button>
-        </div>
 
         <button
           class="login-button"
           type="submit"
-          [disabled]="isLoading()"
+          [disabled]="isLoading"
         >
-          {{ isLoading() ? 'Signing in...' : 'Sign in' }}
+          {{
+            isLoading
+              ? 'Signing in...'
+              : 'Sign in'
+          }}
         </button>
       </form>
 
       <div class="demo-note">
-        <strong>Phase 1 Test Accounts</strong>
+        <strong>
+          Phase 1 Test Accounts
+        </strong>
 
-        <span>Super Admin: yuxin / yuxin666</span>
-        <span>Group Admin: groupadmin / group123</span>
-        <span>Standard User: user1 / user123</span>
+        <span>
+          Super Admin: yuxin / yuxin666
+        </span>
+
+        <span>
+          Group Admin: groupadmin / group123
+        </span>
+
+        <span>
+          Standard User: user1 / user123
+        </span>
       </div>
     </div>
   </main>

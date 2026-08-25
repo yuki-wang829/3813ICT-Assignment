@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -24,12 +24,12 @@ export class Login {
 
   username = '';
   password = '';
-  rememberMe = false;
 
-  errorMessage = signal('');
-  isLoading = signal(false);
+  errorMessage = '';
+  isLoading = false;
 
-  private apiUrl = 'http://localhost:3000/api/login';
+  private apiUrl =
+    'http://localhost:3000/api/login';
 
   constructor(
     private http: HttpClient,
@@ -38,67 +38,66 @@ export class Login {
 
   login(): void {
 
-    this.errorMessage.set('');
+    this.errorMessage = '';
 
-    const enteredUsername = this.username.trim();
+    const enteredUsername =
+      this.username.trim();
 
-    if (!enteredUsername || !this.password) {
-      this.errorMessage.set(
-        'Please enter both username and password.'
-      );
+    if (
+      !enteredUsername ||
+      !this.password
+    ) {
+
+      this.errorMessage =
+        'Please enter both username and password.';
+
       return;
     }
 
-    this.isLoading.set(true);
+    this.isLoading = true;
 
     const loginData = {
       username: enteredUsername,
       password: this.password
     };
 
-    this.http.post<LoginResponse>(
-      this.apiUrl,
-      loginData
-    ).subscribe({
+    this.http
+      .post<LoginResponse>(
+        this.apiUrl,
+        loginData
+      )
+      .subscribe({
 
-      next: (response) => {
+        next: (response) => {
 
-        this.isLoading.set(false);
+          this.isLoading = false;
 
-        localStorage.setItem(
-          'currentUser',
-          JSON.stringify(response.user)
-        );
-
-        if (this.rememberMe) {
           localStorage.setItem(
-            'rememberedUsername',
-            response.user.username
+            'currentUser',
+            JSON.stringify(response.user)
           );
-        } else {
-          localStorage.removeItem(
-            'rememberedUsername'
-          );
+
+          this.router.navigate([
+            '/dashboard'
+          ]);
+        },
+
+        error: (error) => {
+
+          this.isLoading = false;
+
+          if (error.status === 401) {
+
+            this.errorMessage =
+              'Incorrect username or password.';
+
+          } else {
+
+            this.errorMessage =
+              'Unable to connect to the server.';
+          }
         }
 
-        this.router.navigate(['/dashboard']);
-      },
-
-      error: (error) => {
-
-        this.isLoading.set(false);
-
-        if (error.status === 401) {
-          this.errorMessage.set(
-            'Incorrect username or password.'
-          );
-        } else {
-          this.errorMessage.set(
-            'Unable to connect to the server.'
-          );
-        }
-      }
-
-    });
+      });
   }
 }
