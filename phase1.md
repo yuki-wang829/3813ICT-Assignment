@@ -1,55 +1,264 @@
 # YuxinChat - Phase 1 Documentation
 
-## 1. Project Overview
-YuxinChat is a simple chat management web application developed for Phase 1. The project uses Angular for the frontend and Node.js with Express for the server.
+**Name:** Yuxin Wang  
+**Student Number:** s5415967
+**Workshop Time:** Wednesday 3:00 PM
+**GitHub Repository:** https://github.com/yuki-wang829/3813ICT-Assignment
 
-The system provides user login and user administration functions. It also allows users, groups and channels to be created and managed. The application stores its data in JSON files on the server.
+---
 
-The main purpose of Phase 1 is to build the basic structure and administration functions of the application.
+# 1. Project Overview
 
-## 2. Git Repository and Version Control
-### 2.1 Repository Layout
+YuxinChat is a full stack chat application developed for the 3813ICT Full Stack Development assignment.
+
+The application uses Angular for the frontend and Node.js with Express for the server. Phase 1 focuses on the basic application structure, authentication, user administration, group administration, channel administration, permission levels, server communication and persistent JSON data storage.
+
+The application currently supports three user roles:
+
+- Super Administrator
+- Group Administrator
+- Standard User
+
+Users can log in using a username and password. After login, the application displays different functions depending on the permission level of the current user.
+
+The Super Administrator has full administration access to users, groups and channels. The Group Administrator can manage groups and channels. Standard Users have limited access and can view available group and channel information.
+
+Users, groups and channels are stored in JSON files on the Node.js server during Phase 1. The Angular frontend communicates with the Express server using HTTP requests.
+
+The Phase 1 prototype provides the main structure for the YuxinChat application and will be extended in Phase 2.
+
+---
+
+# 2. Git Repository and Version Control Strategy
+
+Git and GitHub are used for version control during the development of YuxinChat.
+
+## 2.1 Repository Structure
 
 The project is separated into a client side and a server side.
 
-The `client` folder contains the Angular frontend. The main pages are stored in `src/app/pages`. These pages include login, dashboard, users, groups and channels. Each page has TypeScript, HTML and CSS files.
+```text
+3813ICT-Assignment/
+│
+├── client/
+│   └── src/
+│       └── app/
+│           ├── app.config.ts
+│           ├── app.routes.ts
+│           ├── app.ts
+│           ├── app.html
+│           │
+│           └── pages/
+│               ├── login/
+│               ├── dashboard/
+│               ├── users/
+│               ├── groups/
+│               └── channels/
+│
+├── server/
+│   ├── server.js
+│   │
+│   └── data/
+│       ├── users.json
+│       ├── groups.json
+│       └── channels.json
+│
+├── docs/
+│   └── storyboards/
+│       ├── login-storyboard.png
+│       ├── dashboard-storyboard.png
+│       ├── users-storyboard.png
+│       ├── groups-storyboard.png
+│       └── channels-storyboard.png
+│
+├── README.md
+└── phase1.md
+```
 
-The `server` folder contains the Node.js backend. The main server code is in `server.js`. The `data` folder contains three JSON files: `users.json`, `groups.json` and `channels.json`. These files are used to store the application data.
+The `client` folder contains the Angular frontend.
 
-The `phase1.md` file contains the documentation for Phase 1.
+The `server` folder contains the Node.js and Express backend.
 
-### 2.2 Version Control Approach
+The `server/data` folder contains the JSON files used for persistent Phase 1 data storage.
 
-Git and GitHub are used for version control in this project. I make commits during the development process to save different stages of my work.
+The `docs/storyboards` folder contains the low-fidelity interface designs.
 
-I use commit messages to describe the changes I made. This makes it easier to check the development history and go back to an earlier version if there is a problem.
+The `phase1.md` file contains the Phase 1 design and development documentation.
 
-The project is organised into separate client and server folders so the repository is easier to understand and manage.
+---
 
+## 2.2 Git Usage Strategy
 
-## 3. Data Structures
+Git commits are made during different stages of development instead of creating only one final commit.
 
+A commit is normally made after an important feature has been implemented and tested.
 
-The main data in YuxinChat is users, groups and channels. In Phase 1, this data is stored in JSON files on the server.
+Examples of development stages include:
 
-### 3.1 User
+- Initial Angular project setup
+- Login functionality
+- Dashboard interface
+- User administration
+- Group administration
+- Channel administration
+- Group member management
+- Channel member management
+- Server-side JSON persistence
+- Documentation and storyboard updates
 
-User data is stored in the `users.json` file. Each user is represented as a JSON object.
+Commit messages are written to describe the main change made in each development stage.
 
-The user structure contains:
+The repository is pushed to GitHub regularly so that the development history is recorded.
 
-- `id`: A unique number for each user.
-- `username`: The username used to log in.
-- `password`: The password used to log in.
-- `displayName`: The name displayed in the application.
-- `email`: The email address of the user.
-- `role`: The permission level of the user.
+---
 
-There are three user roles in the system:
+## 2.3 Branching Strategy
 
-- `super-admin`: Has the highest administration permission.
-- `group-admin`: Can manage group related functions.
-- `user`: A normal user account.
+This Phase 1 project is an individual project, so the `main` branch is used as the main development branch.
+
+Changes are tested before being committed and pushed to GitHub.
+
+For larger features in future development, separate feature branches could be created and merged into `main` after testing.
+
+---
+
+# 3. Specifications and Requirements
+
+## 3.1 Functional Requirements
+
+The following functional requirements are implemented or planned as part of the YuxinChat Phase 1 prototype.
+
+| ID | Functional Requirement |
+|---|---|
+| FR1 | The system must allow a user to log in using a username and password. |
+| FR2 | The system must support Super Administrator, Group Administrator and Standard User permission levels. |
+| FR3 | The interface must change depending on the permission level of the logged-in user. |
+| FR4 | The Super Administrator must be able to view registered users. |
+| FR5 | The Super Administrator must be able to create new user accounts. |
+| FR6 | The Super Administrator must be able to delete user accounts. |
+| FR7 | Authorised administrators must be able to create groups. |
+| FR8 | Authorised administrators must be able to delete groups. |
+| FR9 | Users must be able to be added to groups. |
+| FR10 | Users must be able to be removed from groups. |
+| FR11 | Authorised administrators must be able to create channels. |
+| FR12 | Each channel must belong to one group. |
+| FR13 | Authorised administrators must be able to delete channels. |
+| FR14 | Group members must be able to be added to channels belonging to their group. |
+| FR15 | Channel members must be able to be removed from channels. |
+| FR16 | Standard Users must be able to view available group and channel information. |
+| FR17 | Users, groups and channels must be stored persistently in server-side JSON files during Phase 1. |
+| FR18 | The system must allow the logged-in user to log out. |
+
+---
+
+## 3.2 User Permission Levels
+
+YuxinChat contains three permission levels.
+
+### Super Administrator
+
+The Super Administrator has the highest permission level.
+
+The Super Administrator can:
+
+- Log in
+- View the Dashboard
+- View users
+- Create users
+- Delete users
+- Create groups
+- Delete groups
+- Add users to groups
+- Remove users from groups
+- Create channels
+- Delete channels
+- Add users to channels
+- Remove users from channels
+
+The primary Super Administrator account is protected and cannot be deleted.
+
+### Group Administrator
+
+The Group Administrator can:
+
+- Log in
+- View the Dashboard
+- View groups
+- Manage group membership
+- View channels
+- Manage channels
+- Manage channel membership
+
+The Group Administrator does not have access to User Administration.
+
+### Standard User
+
+The Standard User has limited permissions.
+
+The Standard User can:
+
+- Log in
+- View the Dashboard
+- View available groups
+- View group members
+- View available channels
+- View channel information
+
+Standard Users do not have the same administration controls as administrators.
+
+---
+
+## 3.3 Assumptions
+
+The following assumptions are used in Phase 1:
+
+- Each username must be unique.
+- Each email address must be unique.
+- Each user has one permission level.
+- Each group can contain multiple users.
+- A user can belong to multiple groups.
+- Each group can contain multiple channels.
+- Each channel belongs to one group.
+- A channel can contain multiple members.
+- A user must belong to a group before being added to a channel in that group.
+- The primary Super Administrator account cannot be deleted.
+- The General Community group cannot be deleted.
+- The main `general` channel in the General Community group cannot be deleted.
+- Phase 1 uses server-side JSON files instead of MongoDB.
+- Authentication in Phase 1 uses a basic username and password.
+- Phase 1 focuses mainly on the administration prototype and application structure.
+- MongoDB and real-time chat functionality using Socket.IO will be introduced in later development.
+
+---
+
+# 4. Data Structures
+
+The main data structures used in YuxinChat are:
+
+1. User
+2. Group
+3. Channel
+
+During Phase 1, these structures are stored in JSON files on the Node.js server.
+
+---
+
+## 4.1 User Data Structure
+
+User information is stored in:
+
+```text
+server/data/users.json
+```
+
+Each user contains:
+
+- `id` - unique user ID
+- `username` - username used for login
+- `password` - password used for login
+- `displayName` - name displayed in the application
+- `email` - email address
+- `role` - permission level
 
 Example:
 
@@ -64,18 +273,30 @@ Example:
 }
 ```
 
-### 3.2 Group
+The available roles are:
 
-Group data is stored in the `groups.json` file. Each group is represented as a JSON object.
+```text
+super-admin
+group-admin
+user
+```
 
-The group structure contains:
+---
 
-- `id`: A unique number for each group.
-- `name`: The name of the group.
-- `description`: A short description about the group.
-- `members`: An array containing the usernames of users in the group.
+## 4.2 Group Data Structure
 
-The `members` field is used to connect users with groups. One group can contain multiple users.
+Group information is stored in:
+
+```text
+server/data/groups.json
+```
+
+Each group contains:
+
+- `id` - unique group ID
+- `name` - group name
+- `description` - group description
+- `members` - array of usernames belonging to the group
 
 Example:
 
@@ -86,58 +307,431 @@ Example:
   "description": "Group for project planning and collaboration.",
   "members": [
     "yuxin",
-    "groupadmin"
+    "groupadmin",
+    "user1"
   ]
 }
 ```
 
-### 3.3 Channel
+The `members` array connects users with groups.
 
-A channel belongs to one group and is used to organise communication between users.
+---
+
+## 4.3 Channel Data Structure
+
+Channel information is stored in:
+
+```text
+server/data/channels.json
+```
 
 Each channel contains:
 
 - `id` - unique channel ID
 - `name` - channel name
-- `description` - short description of the channel
+- `description` - channel description
 - `groupId` - ID of the group that owns the channel
-- `members` - usernames of users assigned to the channel
+- `members` - usernames assigned to the channel
 
 Example:
 
+```json
 {
   "id": 4,
   "name": "development",
   "description": "Technical discussion and development updates.",
   "groupId": 2,
   "members": [
-    "yuxin",
-    "groupadmin"
+    "yuxin"
   ]
 }
+```
 
-The `groupId` connects a channel to a group. The `members` array stores the usernames of users who are allowed to participate in the channel.
+The `groupId` connects the channel with its parent group.
 
-## 4. REST API
+The `members` array stores users who are members of the channel.
 
+---
 
-The Angular frontend communicates with the Node.js server using REST API routes.
+## 4.4 Data Relationships
+
+The main relationship between the data structures is:
+
+```text
+USER
+  |
+  | belongs to
+  v
+GROUP
+  |
+  | contains
+  v
+CHANNEL
+```
+
+A user can belong to multiple groups.
+
+A group can contain multiple users.
+
+A group can contain multiple channels.
+
+Each channel belongs to one group.
+
+A channel can contain members from its parent group.
+
+---
+
+# 5. Angular Architecture
+
+The frontend of YuxinChat is developed using Angular.
+
+The application is separated into different page components and Angular routing is used to navigate between the pages.
+
+---
+
+## 5.1 Angular Components
+
+The main Angular components are:
+
+| Component | Purpose |
+|---|---|
+| `Login` | Provides username and password authentication |
+| `Dashboard` | Main page displayed after login |
+| `Users` | Provides user administration |
+| `Groups` | Provides group and group member management |
+| `Channels` | Provides channel and channel member management |
+
+---
+
+## 5.2 Login Component
+
+The Login component allows the user to enter a username and password.
+
+The component sends the login information to:
+
+```text
+POST /api/login
+```
+
+If the login information is correct, the server returns the user information.
+
+Angular then stores the returned user in `localStorage`.
+
+Example:
+
+```typescript
+localStorage.setItem(
+  'currentUser',
+  JSON.stringify(response.user)
+);
+```
+
+After successful login, the user is redirected to:
+
+```text
+/dashboard
+```
+
+If the username or password is incorrect, an error message is displayed.
+
+The Login page also contains a Remember Me option.
+
+---
+
+## 5.3 Dashboard Component
+
+The Dashboard is the main page displayed after successful login.
+
+The Dashboard reads the current user from:
+
+```text
+localStorage
+```
+
+The interface changes depending on the role of the current user.
+
+For example:
+
+### Super Administrator
+
+The Dashboard displays:
+
+- Users
+- Groups
+- Channels
+
+### Group Administrator
+
+The Dashboard displays:
+
+- Groups
+- Channels
+
+### Standard User
+
+The Dashboard provides limited access to:
+
+- Groups
+- Channels
+
+The Dashboard also displays the current user's name and role.
+
+A logout button is available from the top navigation area.
+
+---
+
+## 5.4 Users Component
+
+The Users component provides User Administration.
+
+This page is restricted to the Super Administrator.
+
+The component can:
+
+- Request users from the server
+- Display registered users
+- Create a new user
+- Assign a permission level
+- Check duplicate usernames
+- Check duplicate email addresses
+- Delete users
+
+The component communicates with:
+
+```text
+GET /api/users
+POST /api/users
+DELETE /api/users/:id
+```
+
+The primary Super Administrator account cannot be deleted.
+
+If a Group Administrator or Standard User attempts to access `/users`, the application redirects them to the Dashboard.
+
+---
+
+## 5.5 Groups Component
+
+The Groups component provides group management.
+
+The component can:
+
+- Load groups from the server
+- Load users
+- Display groups
+- Display group members
+- Create groups
+- Delete groups
+- Add users to groups
+- Remove users from groups
+
+The component communicates with:
+
+```text
+GET /api/groups
+POST /api/groups
+PUT /api/groups/:id/members
+DELETE /api/groups/:id
+```
+
+The General Community group is protected from deletion.
+
+When a user is removed from a group, the server also removes that user from channels belonging to that group.
+
+---
+
+## 5.6 Channels Component
+
+The Channels component provides channel management.
+
+The component can:
+
+- Load channels
+- Load groups
+- Load users
+- Display channels by group
+- Create channels
+- Delete channels
+- Display channel members
+- Add users to channels
+- Remove users from channels
+
+The component communicates with:
+
+```text
+GET /api/channels
+POST /api/channels
+PUT /api/channels/:id/members
+DELETE /api/channels/:id
+```
+
+Each channel belongs to one group.
+
+Only users who already belong to the parent group can be added to that group's channels.
+
+The main `general` channel in the General Community group cannot be deleted.
+
+---
+
+## 5.7 Angular Services
+
+For the current Phase 1 implementation, the components communicate with the server using Angular `HttpClient`.
+
+For example:
+
+```typescript
+this.http.get<ChatUser[]>(
+  'http://localhost:3000/api/users'
+);
+```
+
+Separate Angular service files have not been created for the current Phase 1 prototype.
+
+As the application becomes larger, HTTP functionality could be moved into services such as:
+
+```text
+AuthService
+UserService
+GroupService
+ChannelService
+```
+
+This would allow the HTTP logic to be reused by multiple components.
+
+---
+
+## 5.8 Angular Models
+
+The main models used by the application are:
+
+```text
+User
+Group
+Channel
+```
+
+For Phase 1, TypeScript interfaces are defined inside the components where they are required.
+
+For example:
+
+```typescript
+interface ChatUser {
+  id: number;
+  username: string;
+  email: string;
+  role: UserRole;
+  displayName: string;
+}
+```
+
+Separate model files could be introduced later if the application becomes larger.
+
+---
+
+## 5.9 Angular Routes
+
+Angular routing is defined in:
+
+```text
+app.routes.ts
+```
+
+The current routes are:
+
+| Route | Component | Purpose |
+|---|---|---|
+| `/login` | Login | User login |
+| `/dashboard` | Dashboard | Main page after login |
+| `/users` | Users | User Administration |
+| `/groups` | Groups | Group Administration |
+| `/channels` | Channels | Channel Administration |
+
+The default route:
+
+```text
+/
+```
+
+redirects to:
+
+```text
+/login
+```
+
+Unknown routes also redirect to the Login page.
+
+---
+
+## 5.10 Client and Server Communication
+
+Angular communicates with the Express backend using HTTP requests.
+
+The basic communication structure is:
+
+```text
+Angular Component
+       |
+       | HTTP Request
+       v
+Express Server
+       |
+       | Read / Write
+       v
+JSON Data File
+```
+
+For example, when an administrator creates a new group:
+
+```text
+Administrator
+      |
+      v
+Groups Component
+      |
+      | POST /api/groups
+      v
+Express Server
+      |
+      | Read groups.json
+      | Add new group
+      | Write groups.json
+      v
+groups.json
+      |
+      v
+Updated Group returned to Angular
+```
+
+This allows data to remain available after the browser or server is restarted.
+
+---
+
+# 6. Server Architecture and Endpoints
+
+The backend of YuxinChat is developed using:
+
+- Node.js
+- Express
+- CORS
+- Node.js File System module (`fs`)
 
 The server runs on:
 
-`http://localhost:3000`
+```text
+http://localhost:3000
+```
 
-### 4.1 Login Route
+The server provides REST API endpoints for login, users, groups and channels.
 
-#### POST `/api/login`
+---
 
-**Purpose:**  
-This route is used to check the username and password when a user logs in.
+## 6.1 Login Endpoint
 
-**Parameters:**  
-The username and password are sent in the request body.
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/login` | Check username and password |
 
-Example:
+Example request:
 
 ```json
 {
@@ -146,10 +740,7 @@ Example:
 }
 ```
 
-**Return value:**  
-If the username and password are correct, the server returns the user information.
-
-Example:
+If the username and password are correct, the server returns:
 
 ```json
 {
@@ -164,153 +755,75 @@ Example:
 }
 ```
 
-If the login details are incorrect, the server returns status code `401` and an error message.
+The password is not returned to the Angular client.
+
+If the login information is incorrect, the server returns HTTP status:
+
+```text
+401 Unauthorized
+```
 
 ---
 
-### 4.2 User Routes
+## 6.2 User Endpoints
 
-#### GET `/api/users`
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/users` | Get all registered users |
+| POST | `/api/users` | Create a new user |
+| DELETE | `/api/users/:id` | Delete a user |
 
-**Purpose:**  
-This route gets all users from `users.json`.
+### GET `/api/users`
 
-**Parameters:**  
-No parameters are required.
+Returns registered users without their passwords.
 
-**Return value:**  
-The server returns an array of users.
+### POST `/api/users`
 
-The password is not returned by this route.
+Creates a new user.
 
-Example:
+The server checks:
 
-```json
-[
-  {
-    "id": 1,
-    "username": "yuxin",
-    "displayName": "Yuxin Wang",
-    "email": "yuxin@example.com",
-    "role": "super-admin"
-  }
-]
-```
+- Required fields
+- Duplicate usernames
+- Duplicate email addresses
 
-#### POST `/api/users`
+### DELETE `/api/users/:id`
 
-**Purpose:**  
-This route creates a new user and saves the new user in `users.json`.
+Deletes a user using their ID.
 
-**Parameters:**  
-The following values are sent in the request body:
+The primary Super Administrator account cannot be deleted.
 
-- `username`
-- `password`
-- `displayName`
-- `email`
-- `role`
-
-Example:
-
-```json
-{
-  "username": "newuser",
-  "password": "password123",
-  "displayName": "New User",
-  "email": "newuser@example.com",
-  "role": "user"
-}
-```
-
-**Return value:**  
-If the user is created successfully, the server returns status code `201` and the new user information.
-
-If a required field is missing, or the username or email already exists, the server returns status code `400` and an error message.
-
-#### DELETE `/api/users/:id`
-
-**Purpose:**  
-This route deletes a user using the user ID.
-
-**Parameters:**  
-`:id` is the ID of the user that should be deleted.
-
-Example:
-
-`DELETE /api/users/3`
-
-**Return value:**  
-If the user is deleted successfully, the server returns:
-
-```json
-{
-  "message": "User deleted successfully."
-}
-```
-
-If the user does not exist, the server returns status code `404`.
-
-The main Super Administrator account cannot be deleted.
+When a user is deleted, the server also removes the username from group and channel membership data.
 
 ---
 
-### 4.3 Group Routes
+## 6.3 Group Endpoints
 
-#### GET `/api/groups`
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/groups` | Get all groups |
+| POST | `/api/groups` | Create a new group |
+| PUT | `/api/groups/:id/members` | Add or remove a group member |
+| DELETE | `/api/groups/:id` | Delete a group |
 
-**Purpose:**  
-This route gets all groups from `groups.json`.
+### POST `/api/groups`
 
-**Parameters:**  
-No parameters are required.
+Creates a new group with:
 
-**Return value:**  
-The server returns an array of group objects.
-
-#### POST `/api/groups`
-
-**Purpose:**  
-This route creates a new group and saves it in `groups.json`.
-
-**Parameters:**  
-The following values are sent in the request body:
-
-- `name`
-- `description`
-
-Example:
-
-```json
-{
-  "name": "New Group",
-  "description": "A new group for YuxinChat."
-}
+```text
+id
+name
+description
+members
 ```
 
-**Return value:**  
-If the group is created successfully, the server returns status code `201` and the new group object.
+A newly created group starts with an empty members array.
 
-The new group starts with an empty `members` array.
+### PUT `/api/groups/:id/members`
 
-If the group name already exists or required data is missing, the server returns status code `400`.
+Adds or removes a user from a group.
 
-#### PUT `/api/groups/:id/members`
-
-**Purpose:**  
-This route adds or removes a user from a group.
-
-**Parameters:**  
-`:id` is the ID of the group.
-
-The request body contains:
-
-- `username`
-- `action`
-
-The `action` can be `add` or `remove`.
-
-Example for adding a member:
+Example request:
 
 ```json
 {
@@ -319,7 +832,7 @@ Example for adding a member:
 }
 ```
 
-Example for removing a member:
+To remove a member:
 
 ```json
 {
@@ -328,289 +841,93 @@ Example for removing a member:
 }
 ```
 
-**Return value:**  
-The server returns the updated group object.
+When a user is removed from a group, the user is also removed from channels belonging to that group.
 
-If the group does not exist, the server returns status code `404`.
+### DELETE `/api/groups/:id`
 
-If the action is not valid, the server returns status code `400`.
+Deletes a group.
 
-#### DELETE `/api/groups/:id`
+The General Community group cannot be deleted.
 
-**Purpose:**  
-This route deletes a group using the group ID.
-
-**Parameters:**  
-`:id` is the ID of the group.
-
-Example:
-
-`DELETE /api/groups/3`
-
-**Return value:**  
-If the group is deleted successfully, the server returns:
-
-```json
-{
-  "message": "Group deleted successfully."
-}
-```
-
-If the group does not exist, the server returns status code `404`.
-
-The `General Community` group cannot be deleted.
+When a group is deleted, channels belonging to that group are also removed.
 
 ---
 
-### 4.4 Channel Routes
+## 6.4 Channel Endpoints
 
-The server provides REST API routes for channel management.
-
-| Method | Route | Purpose |
+| Method | Endpoint | Purpose |
 |---|---|---|
 | GET | `/api/channels` | Get all channels |
 | POST | `/api/channels` | Create a new channel |
-| PUT | `/api/channels/:id/members` | Add or remove a user from a channel |
+| PUT | `/api/channels/:id/members` | Add or remove a channel member |
 | DELETE | `/api/channels/:id` | Delete a channel |
 
-The GET route is used to load channel information from `channels.json`.
+### POST `/api/channels`
 
-The POST route creates a new channel and saves it to the JSON file.
+Creates a new channel.
 
-The PUT route is used when a Super Administrator or Group Administrator adds or removes a user from a channel.
-
-The DELETE route removes a channel from the system. The main `general` channel cannot be deleted.
-
-
-## 5. Angular Architecture
-
-
-The frontend of YuxinChat is developed using Angular.
-
-The application is separated into different components for the main pages. Angular routing is used to move between pages.
-
-For Phase 1, some HTTP requests and data interfaces are written inside the components. Separate services and model files are planned for later development if the application becomes larger.
-
-### 5.1 Components
-
-The main Angular components are:
-
-| Component | Purpose |
-|---|---|
-| `Login` | Allows the user to enter a username and password and log in. |
-| `Dashboard` | Shows the main page after login and displays options based on the user's role. |
-| `Users` | Allows the Super Administrator to view, create and delete users. |
-| `Groups` | Displays groups and allows authorised users to manage groups and group members. |
-| `Channels` | Displays channels and allows authorised users to create and delete channels. |
-| `Navbar` | A shared navigation component created for the application structure. |
-
-#### Login Component
-
-The Login component is used for basic authentication.
-
-It sends the username and password to:
-
-`POST /api/login`
-
-If the login is successful, the returned user information is saved in `localStorage`.
-
-The user is then redirected to the Dashboard.
-
-#### Dashboard Component
-
-The Dashboard is the main page after login.
-
-It reads the current user from `localStorage` and changes the interface depending on the user's role.
-
-For example:
-
-- Super Administrator can see Users, Groups and Channels.
-- Group Administrator can see Groups and Channels.
-- Standard User has limited access to Groups and Channels.
-
-#### Users Component
-
-The Users component is used for user administration.
-
-It uses Angular `HttpClient` to communicate with the Node.js server.
-
-The component can:
-
-- Load users from the server.
-- Create a new user.
-- Delete a user.
-- Display the role of each user.
-
-The User Administration page is only available to the Super Administrator.
-
-#### Groups Component
-
-The Groups component is used for group administration.
-
-It can:
-
-- Load groups from the server.
-- Create groups.
-- Delete groups.
-- Add users to a group.
-- Remove users from a group.
-- Display group members.
-
-The interface changes depending on the current user's role.
-
-#### Channels Component
-
-The Channels component is used for channel administration.
-
-It can:
-
-- Load channels from the server.
-- Load group information.
-- Create a channel.
-- Assign a channel to a group.
-- Delete a channel.
-
-Standard Users can view channel information but cannot create or delete channels.
-
----
-
-### 5.2 Services
-
-For the current Phase 1 prototype, I have not created separate Angular service files.
-
-The components use Angular `HttpClient` directly to send requests to the Express server.
-
-For example:
-
-- Login sends a request to `/api/login`.
-- Users sends requests to `/api/users`.
-- Groups sends requests to `/api/groups`.
-- Channels sends requests to `/api/channels`.
-
-For later development, these HTTP functions can be moved into separate services such as:
-
-- `AuthService`
-- `UserService`
-- `GroupService`
-- `ChannelService`
-
-This would reduce repeated code and make the components easier to manage.
-
----
-
-### 5.3 Models
-
-The Phase 1 application uses three main data models: User, Group and Channel.
-
-#### User
-
-A user contains:
-
-- id
-- username
-- password
-- displayName
-- email
-- role
-
-The available roles are:
-
-- `super-admin`
-- `group-admin`
-- `user`
-
-#### Group
-
-A group contains:
-
-- id
-- name
-- description
-- members
-
-The `members` array stores the usernames of users assigned to the group.
-
-#### Channel
-
-A channel contains:
-
-- id
-- name
-- description
-- groupId
-- members
-
-The `groupId` shows which group the channel belongs to. The `members` array stores the usernames of users assigned to that channel.
-
-The data is stored in three server-side JSON files:
-
-- `users.json`
-- `groups.json`
-- `channels.json`
-
-This simple structure is suitable for the Phase 1 prototype. A database can replace the JSON files in a later development phase.
-
-
-### 5.4 Routes
-
-Angular routing is defined in `app.routes.ts`.
-
-The main routes are:
-
-| Route | Component | Purpose |
-|---|---|---|
-| `/login` | Login | Login page |
-| `/dashboard` | Dashboard | Main page after login |
-| `/users` | Users | User administration |
-| `/groups` | Groups | Group administration |
-| `/channels` | Channels | Channel administration |
-
-The default route redirects the user to the login page.
-
-If the user enters an invalid route, the application also redirects to the login page.
-
-The Users page also checks the current user's role. If the user is not a Super Administrator, the user is redirected back to the Dashboard.
-
----
-
-### 5.5 Angular Communication with the Server
-
-The Angular frontend communicates with the Node.js and Express backend using HTTP requests.
-
-The basic structure is:
+The new channel contains:
 
 ```text
-Angular Component
-       |
-       | HTTP Request
-       v
-Express Server
-       |
-       v
-JSON Data File
+id
+name
+description
+groupId
+members
 ```
 
-For example, when a new group is created:
+A newly created channel starts with:
 
-1. The user enters the group information in the Groups page.
-2. Angular sends a POST request to `/api/groups`.
-3. The Express server receives the request.
-4. The server adds the new group to `groups.json`.
-5. The server returns the new group to Angular.
-6. Angular updates the page.
+```json
+"members": []
+```
 
-This structure keeps the frontend interface and server-side data storage separated.
+### PUT `/api/channels/:id/members`
 
+Adds or removes a channel member.
 
-## 6. Local Storage and Authentication
+Only users belonging to the parent group are available to be added to the channel through the application interface.
 
-YuxinChat uses local storage to remember the currently logged in user.
+### DELETE `/api/channels/:id`
 
-When the user enters a correct username and password, the Angular application sends the login information to the Node.js server. The server checks the user information in `users.json`.
+Deletes a channel.
 
-If the login is successful, the returned user information is stored in local storage using the key `currentUser`.
+The main `general` channel belonging to General Community is protected and cannot be deleted.
 
-Example:
+---
+
+## 6.5 Server Data Consistency
+
+The Express server keeps related JSON data consistent when information changes.
+
+The current server handles the following relationships:
+
+- Deleting a user also removes the user from groups.
+- Deleting a user also removes the user from channels.
+- Removing a user from a group also removes the user from channels belonging to that group.
+- Deleting a group also removes channels belonging to that group.
+
+This prevents old membership information from remaining in the JSON files.
+
+---
+
+# 7. Authentication and Local Storage
+
+YuxinChat uses basic username and password authentication during Phase 1.
+
+When the user enters login information, Angular sends it to:
+
+```text
+POST /api/login
+```
+
+The Express server checks the username and password against:
+
+```text
+server/data/users.json
+```
+
+If authentication is successful, Angular stores the returned user information using:
 
 ```typescript
 localStorage.setItem(
@@ -619,48 +936,60 @@ localStorage.setItem(
 );
 ```
 
-Other pages can read this information to check the current user and their role.
+The stored information contains:
 
-Example:
-
-```typescript
-const storedUser = localStorage.getItem('currentUser');
+```text
+id
+username
+displayName
+email
+role
 ```
 
-The application uses the user's role to control access to different administration functions.
+The password is not stored in `currentUser`.
 
-The three roles are:
-
-- `super-admin`
-- `group-admin`
-- `user`
-
-When the user logs out, the `currentUser` data is removed from local storage.
-
-Example:
+Other components can read the current user using:
 
 ```typescript
-localStorage.removeItem('currentUser');
+const storedUser =
+  localStorage.getItem('currentUser');
 ```
 
-After logout, the user is redirected to the login page.
+The user's role is then used to control the available interface options.
 
-This means the application does not keep the logged in user information after logout.
-## 7. JSON Data Storage
+When the user logs out:
 
-YuxinChat stores the main application data in JSON files on the Node.js server.
+```typescript
+localStorage.removeItem(
+  'currentUser'
+);
+```
 
-The three JSON data files are:
+The application redirects the user to:
 
-- `users.json` - stores user information.
-- `groups.json` - stores group information and group members.
-- `channels.json` - stores channel information.
+```text
+/login
+```
 
-The files are stored inside the `server/data` folder.
+---
 
-### 7.1 Reading JSON Data
+# 8. Persistent JSON Data Storage
 
-The server uses the `readJsonFile()` function to read data from a JSON file.
+Phase 1 uses JSON files for server-side persistent storage.
+
+The files are:
+
+```text
+server/data/users.json
+server/data/groups.json
+server/data/channels.json
+```
+
+---
+
+## 8.1 Reading JSON Data
+
+The server uses the Node.js `fs` module to read JSON files.
 
 ```javascript
 function readJsonFile(filePath) {
@@ -675,7 +1004,9 @@ function readJsonFile(filePath) {
     }
 
     return JSON.parse(data);
+
   } catch (error) {
+
     console.error(
       'Error reading JSON file:',
       error
@@ -686,13 +1017,15 @@ function readJsonFile(filePath) {
 }
 ```
 
-`fs.readFileSync()` reads the file and `JSON.parse()` converts the JSON text into JavaScript data.
+`fs.readFileSync()` reads the file.
 
-The server uses this function when it needs user, group or channel data.
+`JSON.parse()` converts the JSON text into JavaScript data.
 
-### 7.2 Writing JSON Data
+---
 
-The server uses the `writeJsonFile()` function to save data.
+## 8.2 Writing JSON Data
+
+The server uses:
 
 ```javascript
 function writeJsonFile(filePath, data) {
@@ -704,120 +1037,403 @@ function writeJsonFile(filePath, data) {
 }
 ```
 
-`JSON.stringify()` converts the JavaScript data into JSON format and `fs.writeFileSync()` saves it into the JSON file.
+`JSON.stringify()` converts the JavaScript data into JSON.
 
-The JSON file is updated when data is changed. For example, when:
+`fs.writeFileSync()` saves the updated information to the file.
 
-- A user is created or deleted.
-- A group is created or deleted.
-- A user is added to or removed from a group.
-- A channel is created or deleted.
-
-This means the data is stored on the server and is still available after the server is restarted.
-
-### 7.3 Data Storage Structure
-
-The server data structure is:
-
-```text
-server/
-├── server.js
-└── data/
-    ├── users.json
-    ├── groups.json
-    └── channels.json
-```
-
-The Angular frontend does not directly change these JSON files. It sends HTTP requests to the Node.js server, and the server reads or updates the JSON files.
 ---
 
-## 8. Website Design
+## 8.3 Persistent Data Operations
 
-The YuxinChat interface was designed to be simple and consistent so that users can easily understand the administration system.
+The JSON files are updated when:
 
-The main pages use the same navigation bar, sidebar, colours, buttons and card layout. This helps users move between different parts of the application without learning a new layout for each page.
+- A user is created
+- A user is deleted
+- A group is created
+- A group is deleted
+- A user is added to a group
+- A user is removed from a group
+- A channel is created
+- A channel is deleted
+- A user is added to a channel
+- A user is removed from a channel
 
-### 8.1 Login Page
+Because the data is written to files on the server, it remains available after the server is restarted.
 
-The Login page is the starting page of YuxinChat.
+---
 
-It contains:
+# 9. Design Documents and Storyboards
 
-- YuxinChat application name
+The Phase 1 interface was planned using low-fidelity black-and-white wireframes.
+
+The storyboards show the main layout, navigation, forms and administration areas before the final visual styling is applied.
+
+The implemented Angular prototype follows the same general structure as these designs.
+
+---
+
+## 9.1 Login Page Storyboard
+
+![Login Page Storyboard](docs/storyboards/login-storyboard.png)
+
+The Login page uses a two-section desktop layout.
+
+The left side contains:
+
+- YuxinChat branding
+- Application description
+- Main system features
+- Phase 1 test account information
+
+The right side contains:
+
 - Username input
 - Password input
+- Remember Me option
 - Login button
-- Error message for incorrect login details
+- Login information area
 
-The page uses a simple layout because the main purpose is to allow the user to log in quickly.
+The main user flow is:
 
-### 8.2 Dashboard
+```text
+Enter Username and Password
+            |
+            v
+         Login
+            |
+            v
+Authentication Request
+            |
+      +-----+-----+
+      |           |
+   Success      Failed
+      |           |
+      v           v
+ Dashboard    Error Message
+```
 
-The Dashboard is the main page after a successful login.
+---
 
-It contains:
+## 9.2 Dashboard Storyboard
 
-- Current user's name and role
-- Navigation sidebar
-- User, group and channel information
-- Links to the administration pages
+![Dashboard Storyboard](docs/storyboards/dashboard-storyboard.png)
+
+The Dashboard is the main page displayed after login.
+
+The design contains:
+
+- YuxinChat branding
+- Current user information
 - Logout button
+- Sidebar navigation
+- User information
+- Group information
+- Administration tools
 
-The available management options depend on the role of the logged-in user.
+For a Super Administrator, the navigation provides access to:
 
-### 8.3 User Administration Page
+```text
+Dashboard
+Users
+Groups
+Channels
+```
 
-The User Administration page is mainly designed for the Super Administrator.
+The available options change depending on the user's permission level.
 
-It allows the Super Administrator to:
+---
 
-- View existing users
-- Create a new user
-- Select a user role
-- Delete a user
+## 9.3 User Administration Storyboard
 
-The primary Super Administrator account cannot be deleted.
+![Users Page Storyboard](docs/storyboards/users-storyboard.png)
 
-### 8.4 Group Administration Page
+The User Administration page is designed for the Super Administrator.
 
-The Group Administration page is used to manage YuxinChat groups.
+The page contains:
 
-It allows authorised users to:
+### Create User Area
 
-- View groups
-- Create groups
-- View group members
-- Add users to groups
-- Remove users from groups
+The administrator can enter:
+
+- Display Name
+- Username
+- Email
+- Permission Level
+
+The administrator can then select:
+
+```text
+Create User
+```
+
+### User Directory
+
+The user directory displays registered users and their information.
+
+The Super Administrator can delete user accounts.
+
+The primary Super Administrator account is protected from deletion.
+
+---
+
+## 9.4 Group Administration Storyboard
+
+![Groups Page Storyboard](docs/storyboards/groups-storyboard.png)
+
+The Group Administration page provides group and group member management.
+
+The page contains:
+
+### Create Group
+
+The administrator enters:
+
+- Group Name
+- Description
+
+and selects:
+
+```text
+Create Group
+```
+
+### Existing Groups
+
+Existing groups display:
+
+- Group name
+- Description
+- Number of members
+- Group members
+
+Authorised administrators can:
+
+- Add members
+- Remove members
 - Delete groups
 
 The General Community group is protected from deletion.
 
-### 8.5 Channel Administration Page
+---
 
-The Channel Administration page displays channels under their assigned groups.
+## 9.5 Channel Administration Storyboard
 
-Authorised users can:
+![Channels Page Storyboard](docs/storyboards/channels-storyboard.png)
 
-- View channels
-- Create a channel
-- Select the group for a channel
-- Delete a channel
+The Channel Administration page provides channel and channel member management.
 
-Standard users can view channel information but do not have the same administration permissions.
+### Create Channel
 
-### 8.6 Design Consistency
+The administrator enters:
 
-The pages use a consistent visual design throughout the application.
+- Channel Name
+- Description
+- Group
 
-The main design choices include:
+and selects:
 
-- Blue and white colour scheme
-- Consistent top navigation bar
-- Consistent sidebar navigation
-- Cards for separating information
-- Clear buttons for administration actions
-- Success and error messages for user feedback
-- Responsive layouts for smaller screens
+```text
+Create Channel
+```
 
-This design keeps the Phase 1 prototype simple and makes the main administration functions easy to find.
+### Channels by Group
+
+Channels are displayed under their related groups.
+
+Each channel displays:
+
+- Channel name
+- Description
+- Group
+- Members
+
+Authorised administrators can:
+
+- Add channel members
+- Remove channel members
+- Delete channels
+
+Only users who belong to the parent group can be assigned to channels in that group.
+
+The main `general` channel in the General Community group cannot be deleted.
+
+---
+
+## 9.6 Responsive Design Methodology
+
+YuxinChat uses responsive CSS so that the interface can adjust to different screen sizes.
+
+The desktop storyboards show the main large-screen layout.
+
+The implemented Angular pages use CSS media queries to adapt the interface when the screen becomes smaller.
+
+The main responsive design decisions are:
+
+- Desktop pages use a sidebar and a wide main content area.
+- Forms use multiple columns when enough screen width is available.
+- On smaller screens, form fields move into fewer columns or a single column.
+- Administration cards can stack vertically.
+- Tables and content areas are adjusted for smaller screens.
+- Navigation becomes more compact on smaller screens.
+- Buttons and inputs can use more of the available screen width.
+- Text and content remain readable without depending on the desktop layout.
+
+The project includes responsive breakpoints such as:
+
+```css
+@media (max-width: 800px)
+```
+
+and:
+
+```css
+@media (max-width: 620px)
+```
+
+This allows the same Angular application to support desktop and smaller screen layouts.
+
+---
+
+## 9.7 Design Consistency
+
+The Dashboard, Users, Groups and Channels pages use a consistent administration interface.
+
+Common design elements include:
+
+- YuxinChat branding
+- Top navigation
+- Current user information
+- Logout button
+- Sidebar navigation
+- Page headings
+- Cards
+- Forms
+- Buttons
+- User role information
+- Success messages
+- Error messages
+
+Using the same layout and design style across the application makes the system easier to understand and navigate.
+
+---
+
+# 10. Phase 1 Testing
+
+The Phase 1 prototype was tested using the three different permission levels.
+
+## 10.1 Login Testing
+
+The following login behaviour was tested:
+
+- Correct username and password allows login.
+- Incorrect username or password displays an error.
+- Empty username or password displays an error.
+- Successful login redirects to the Dashboard.
+- Logout removes the current user and returns to Login.
+
+---
+
+## 10.2 Super Administrator Testing
+
+The Super Administrator was tested for:
+
+- User Administration access
+- Creating users
+- Duplicate username validation
+- Duplicate email validation
+- Deleting users
+- Protection of the primary Super Administrator
+- Creating groups
+- Deleting groups
+- Adding group members
+- Removing group members
+- Creating channels
+- Deleting channels
+- Adding channel members
+- Removing channel members
+
+These functions were tested successfully.
+
+---
+
+## 10.3 Group Administrator Testing
+
+The Group Administrator was tested for:
+
+- Dashboard access
+- No User Administration access
+- Group access
+- Group member management
+- Channel access
+- Channel member management
+
+The role restrictions were tested successfully.
+
+---
+
+## 10.4 Standard User Testing
+
+The Standard User was tested for:
+
+- Dashboard access
+- No User Administration access
+- Viewing groups
+- Viewing group information
+- Viewing channels
+- No administrator management controls
+
+The role restrictions were tested successfully.
+
+---
+
+## 10.5 Persistent Data Testing
+
+Server-side JSON persistence was tested by:
+
+1. Creating or changing data through the Angular interface.
+2. Checking the related JSON file.
+3. Restarting the server.
+4. Reloading the Angular application.
+5. Confirming that the updated information was still available.
+
+The Phase 1 JSON persistence functions correctly.
+
+---
+
+# 11. Phase 1 Summary
+
+The YuxinChat Phase 1 prototype provides the basic structure of the full stack chat application.
+
+The current prototype includes:
+
+- Angular frontend
+- Node.js and Express backend
+- Username and password authentication
+- Super Administrator role
+- Group Administrator role
+- Standard User role
+- Role-based interface
+- User Administration
+- User creation
+- User deletion
+- Group Administration
+- Group creation
+- Group deletion
+- Group member management
+- Channel Administration
+- Channel creation
+- Channel deletion
+- Channel member management
+- Angular routing
+- Angular `HttpClient` communication
+- Server-side JSON storage
+- Persistent user data
+- Persistent group data
+- Persistent channel data
+- Low-fidelity interface storyboards
+- Responsive interface design
+- Phase 1 testing
+
+The Phase 1 prototype provides the foundation for the later development of YuxinChat.
+
+Phase 2 can extend this structure with MongoDB, Socket.IO, real-time chat communication and the remaining full chat application functionality.
