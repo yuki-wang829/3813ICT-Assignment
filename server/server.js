@@ -235,6 +235,52 @@ app.delete('/api/users/:id', (req, res) => {
     updatedUsers
   );
 
+  /*
+    Remove the deleted user from groups.
+  */
+  const groups =
+    readJsonFile(groupsFile);
+
+  const updatedGroups =
+    groups.map(
+      (group) => ({
+        ...group,
+        members:
+          group.members.filter(
+            (member) =>
+              member !== user.username
+          )
+      })
+    );
+
+  writeJsonFile(
+    groupsFile,
+    updatedGroups
+  );
+
+  /*
+    Remove the deleted user from channels.
+  */
+  const channels =
+    readJsonFile(channelsFile);
+
+  const updatedChannels =
+    channels.map(
+      (channel) => ({
+        ...channel,
+        members:
+          (channel.members ?? []).filter(
+            (member) =>
+              member !== user.username
+          )
+      })
+    );
+
+  writeJsonFile(
+    channelsFile,
+    updatedChannels
+  );
+
   res.json({
     message:
       'User deleted successfully.'
@@ -337,6 +383,7 @@ app.put(
     }
 
     if (action === 'add') {
+
       if (
         !group.members.includes(
           username
@@ -346,15 +393,53 @@ app.put(
           username
         );
       }
+
     } else if (
       action === 'remove'
     ) {
+
       group.members =
         group.members.filter(
           (member) =>
             member !== username
         );
+
+      /*
+        Also remove the user from channels
+        that belong to this group.
+      */
+      const channels =
+        readJsonFile(channelsFile);
+
+      const updatedChannels =
+        channels.map(
+          (channel) => {
+
+            if (
+              channel.groupId === groupId
+            ) {
+
+              return {
+                ...channel,
+                members:
+                  (channel.members ?? []).filter(
+                    (member) =>
+                      member !== username
+                  )
+              };
+            }
+
+            return channel;
+          }
+        );
+
+      writeJsonFile(
+        channelsFile,
+        updatedChannels
+      );
+
     } else {
+
       return res.status(400).json({
         message:
           'Invalid member action.'
@@ -411,6 +496,24 @@ app.delete('/api/groups/:id', (req, res) => {
     updatedGroups
   );
 
+  /*
+    Delete channels that belong
+    to the deleted group.
+  */
+  const channels =
+    readJsonFile(channelsFile);
+
+  const updatedChannels =
+    channels.filter(
+      (channel) =>
+        channel.groupId !== groupId
+    );
+
+  writeJsonFile(
+    channelsFile,
+    updatedChannels
+  );
+
   res.json({
     message:
       'Group deleted successfully.'
@@ -426,70 +529,7 @@ app.get('/api/channels', (req, res) => {
 
   res.json(channels);
 });
-app.put(
-  '/api/channels/:id/members',
-  (req, res) => {
-    const channels =
-      readJsonFile(channelsFile);
 
-    const channelId = Number(
-      req.params.id
-    );
-
-    const {
-      username,
-      action
-    } = req.body;
-
-    const channel = channels.find(
-      (item) =>
-        item.id === channelId
-    );
-
-    if (!channel) {
-      return res.status(404).json({
-        message:
-          'Channel not found.'
-      });
-    }
-
-    if (!channel.members) {
-      channel.members = [];
-    }
-
-    if (action === 'add') {
-      if (
-        !channel.members.includes(
-          username
-        )
-      ) {
-        channel.members.push(
-          username
-        );
-      }
-    } else if (
-      action === 'remove'
-    ) {
-      channel.members =
-        channel.members.filter(
-          (member) =>
-            member !== username
-        );
-    } else {
-      return res.status(400).json({
-        message:
-          'Invalid member action.'
-      });
-    }
-
-    writeJsonFile(
-      channelsFile,
-      channels
-    );
-
-    res.json(channel);
-  }
-);
 app.post('/api/channels', (req, res) => {
   const channels =
     readJsonFile(channelsFile);
@@ -541,7 +581,8 @@ app.post('/api/channels', (req, res) => {
     id: nextId,
     name,
     description,
-    groupId: Number(groupId)
+    groupId: Number(groupId),
+    members: []
   };
 
   channels.push(newChannel);
@@ -555,6 +596,76 @@ app.post('/api/channels', (req, res) => {
     newChannel
   );
 });
+
+app.put(
+  '/api/channels/:id/members',
+  (req, res) => {
+    const channels =
+      readJsonFile(channelsFile);
+
+    const channelId = Number(
+      req.params.id
+    );
+
+    const {
+      username,
+      action
+    } = req.body;
+
+    const channel = channels.find(
+      (item) =>
+        item.id === channelId
+    );
+
+    if (!channel) {
+      return res.status(404).json({
+        message:
+          'Channel not found.'
+      });
+    }
+
+    if (!channel.members) {
+      channel.members = [];
+    }
+
+    if (action === 'add') {
+
+      if (
+        !channel.members.includes(
+          username
+        )
+      ) {
+        channel.members.push(
+          username
+        );
+      }
+
+    } else if (
+      action === 'remove'
+    ) {
+
+      channel.members =
+        channel.members.filter(
+          (member) =>
+            member !== username
+        );
+
+    } else {
+
+      return res.status(400).json({
+        message:
+          'Invalid member action.'
+      });
+    }
+
+    writeJsonFile(
+      channelsFile,
+      channels
+    );
+
+    res.json(channel);
+  }
+);
 
 app.delete(
   '/api/channels/:id',
