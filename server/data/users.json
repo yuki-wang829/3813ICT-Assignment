@@ -22,13 +22,5 @@
     "displayName": "Standard User",
     "email": "user1@example.com",
     "role": "user"
-  },
-  {
-    "id": 4,
-    "username": "teststudent",
-    "password": "test123",
-    "displayName": "Test Student",
-    "email": "test@student.com",
-    "role": "user"
   }
 ]
