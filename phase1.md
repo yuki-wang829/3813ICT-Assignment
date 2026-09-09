@@ -1,3 +1,5 @@
+> **2026-09-09 correction:** This document preserves the submitted Phase 1 design. Account creation and group membership sections below are superseded by [the tested Phase 1 corrections](docs/Phase1-corrections.md): users register themselves and must request administrator approval to join a group.
+
 # YuxinChat - Phase 1 Documentation
 
 **Name:** Yuxin Wang  

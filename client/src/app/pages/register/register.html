@@ -1,0 +1,14 @@
+<div class="login-page">
+<section class="welcome-panel"><div class="brand"><div class="brand-icon">Y</div><h1>YuxinChat</h1></div><div class="welcome-content"><h2>Your community starts here.</h2><p>Create your account, then sign in to explore groups and their channels.</p></div></section>
+<main class="login-panel"><div class="login-card"><div class="mobile-brand"><div class="brand-icon">Y</div><h1>YuxinChat</h1></div><h2>Create your account</h2>
+@if (success) { <p role="status">Your account is ready. You can now sign in.</p><a routerLink="/login">Go to sign in</a> }
+@else { <p>All new accounts start as Standard Users.</p><form class="login-form" #form="ngForm" (ngSubmit)="form.valid && register()">
+<div class="form-group"><label for="displayName">Display name</label><input id="displayName" name="displayName" required maxlength="80" autocomplete="name" [(ngModel)]="user.displayName"></div>
+<div class="form-group"><label for="username">Username (3–30 letters, numbers, _ or -)</label><input id="username" name="username" required pattern="[a-zA-Z0-9_-]{3,30}" autocomplete="username" [(ngModel)]="user.username"></div>
+<div class="form-group"><label for="email">Email</label><input id="email" name="email" type="email" required email maxlength="254" autocomplete="email" [(ngModel)]="user.email"></div>
+<div class="form-group"><label for="password">Password (8–128 characters)</label><input id="password" name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" [(ngModel)]="user.password"></div>
+<div class="form-group"><label for="confirmation">Confirm password</label><input id="confirmation" name="confirmation" type="password" required autocomplete="new-password" [(ngModel)]="confirmation"></div>
+@if (error) { <p class="error-message" role="alert">{{ error }}</p> }
+<button class="login-button" type="submit" [disabled]="busy || form.invalid">{{ busy ? 'Creating account…' : 'Create account' }}</button>
+</form><p>Already registered? <a routerLink="/login">Sign in</a></p>}
+</div></main></div>

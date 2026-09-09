@@ -8,6 +8,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 
 import {
+  ActivatedRoute,
   Router,
   RouterLink
 } from '@angular/router';
@@ -86,11 +87,13 @@ export class Channels implements OnInit {
 
   constructor(
     private router: Router,
+    private route: ActivatedRoute,
     private http: HttpClient,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
+    this.newChannel.groupId = Number(this.route.snapshot.queryParamMap.get('groupId')) || 0;
 
     const loggedIn =
       this.loadCurrentUser();
@@ -256,7 +259,7 @@ export class Channels implements OnInit {
 
     this.clearMessages();
 
-    if (!this.canManageChannels()) {
+    if (!this.canManageChannels(Number(this.newChannel.groupId))) {
 
       this.errorMessage =
         'You do not have permission to create channels.';
@@ -352,11 +355,11 @@ export class Channels implements OnInit {
             name: '',
             description: '',
             groupId:
-              this.groups[0]?.id ?? 0,
+              groupId,
           };
 
           this.successMessage =
-            'Channel created successfully.';
+            `Channel created in ${this.getGroupName(createdChannel.groupId)}. View it from Groups as well.`;
 
           this.cdr.markForCheck();
         },
@@ -394,7 +397,7 @@ export class Channels implements OnInit {
 
     this.clearMessages();
 
-    if (!this.canManageChannels()) {
+    if (!this.canManageChannels(channel.groupId)) {
 
       this.errorMessage =
         'You do not have permission to manage channel members.';
@@ -517,7 +520,7 @@ export class Channels implements OnInit {
 
     this.clearMessages();
 
-    if (!this.canManageChannels()) {
+    if (!this.canManageChannels(channel.groupId)) {
 
       this.errorMessage =
         'You do not have permission to manage channel members.';
@@ -591,7 +594,7 @@ export class Channels implements OnInit {
 
     this.clearMessages();
 
-    if (!this.canManageChannels()) {
+    if (!this.canManageChannels(channel.groupId)) {
 
       this.errorMessage =
         'You do not have permission to delete channels.';
@@ -694,11 +697,11 @@ export class Channels implements OnInit {
     );
   }
 
-  canManageChannels(): boolean {
+  canManageChannels(groupId?: number): boolean {
 
     return (
       this.isSuperAdmin() ||
-      this.isGroupAdmin()
+      (this.isGroupAdmin() && (groupId === undefined || !!this.groups.find(g => g.id === groupId)?.members.includes(this.currentUser!.username)))
     );
   }
 
@@ -822,6 +825,8 @@ export class Channels implements OnInit {
   }
 
   logout(): void {
+    this.http.post('http://localhost:3000/api/logout', {}).subscribe({ error: () => {} });
+    localStorage.removeItem('sessionToken');
 
     localStorage.removeItem(
       'currentUser'

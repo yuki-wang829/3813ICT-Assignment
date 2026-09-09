@@ -13,7 +13,7 @@
 
       <div>
         <h1>YuxinChat</h1>
-        <p>Administration Portal</p>
+        <p>Community workspace</p>
       </div>
 
     </a>
@@ -128,8 +128,7 @@
         } @else {
 
           <span>
-            Group information is available in
-            read-only mode.
+            Request group membership and track administrator decisions.
           </span>
 
         }
@@ -146,33 +145,31 @@
         <div>
 
           <p class="eyebrow">
-            GROUP ADMINISTRATION
+            {{ isStandardUser() ? 'COMMUNITIES' : 'GROUP ADMINISTRATION' }}
           </p>
 
           <h2>
-            Manage groups
+            {{ isStandardUser() ? 'Explore groups' : 'Manage groups' }}
           </h2>
 
           @if (isStandardUser()) {
 
             <p>
-              View your available YuxinChat
-              groups and group members.
+              Browse groups and request to join. Membership starts only after administrator approval.
             </p>
 
           } @else {
 
             <p>
               Manage communication groups and
-              assign registered users to the
-              correct communities.
+              review membership requests for your communities.
             </p>
 
           }
 
         </div>
 
-        <div class="group-count">
+        <div class="heading-actions"><button type="button" class="secondary-button" (click)="refreshGroups()">Refresh requests</button><div class="group-count">
 
           <strong>
             {{ groups.length }}
@@ -182,7 +179,7 @@
             Total groups
           </span>
 
-        </div>
+        </div></div>
 
       </section>
 
@@ -374,6 +371,41 @@
               </p>
 
 
+              @if (group.members.includes(currentUser?.username || '')) {
+                <p class="status-badge">You are a member</p>
+              } @else {
+                <section class="join-panel" aria-label="Your membership request">
+                  @if (myRequest(group)?.status === 'pending') {
+                    <span class="request-status pending" role="status">Awaiting approval</span>
+                    <p>Your request has been sent. You are not a member yet.</p>
+                  } @else {
+                    @if (myRequest(group)?.status === 'rejected') { <p class="request-status rejected">Your previous request was declined. You can request again.</p> }
+                    <button class="primary-button" type="button" [disabled]="pendingGroups.has(group.id)" (click)="requestJoin(group)">{{ pendingGroups.has(group.id) ? 'Sending…' : 'Request to join' }}</button>
+                    <p>An administrator must approve your request.</p>
+                  }
+                </section>
+              }
+              @if (canManageMembers(group)) {
+                <section class="request-panel" [attr.aria-label]="'Join requests for ' + group.name">
+                  <h5>Join requests <span class="request-count">{{ pendingRequests(group).length }}</span></h5>
+                  @for (request of pendingRequests(group); track request.username) {
+                    <div class="request-item">
+                      <div><strong>{{ getDisplayName(request.username) }}</strong><span>&#64;{{ request.username }} · Awaiting approval</span></div>
+                      <div class="request-actions">
+                        <button class="primary-button" type="button" [disabled]="pendingGroups.has(group.id)" [attr.aria-label]="'Approve ' + request.username + ' for ' + group.name" (click)="reviewRequest(group, request.username, 'approve')">Approve</button>
+                        <button class="danger-button" type="button" [disabled]="pendingGroups.has(group.id)" [attr.aria-label]="'Reject ' + request.username + ' for ' + group.name" (click)="reviewRequest(group, request.username, 'reject')">Reject</button>
+                      </div>
+                    </div>
+                  } @empty { <p class="empty-members">No pending requests.</p> }
+                </section>
+              }
+              <section class="group-channels" aria-label="Group channels">
+                <h5>Channels in {{ group.name }}</h5>
+                @for (channel of getChannels(group.id); track channel.id) {
+                  <p><a routerLink="/channels" [queryParams]="{groupId: group.id}"># {{ channel.name }}</a></p>
+                } @empty { <p>No channels yet.</p> }
+                @if (canManageMembers(group)) { <a routerLink="/channels" [queryParams]="{groupId: group.id}">Create or manage channels in this group</a> }
+              </section>
               <div class="member-summary">
 
                 <strong>
@@ -443,7 +475,7 @@
 
 
                       @if (
-                        canManageMembers()
+                        canManageMembers(group)
                       ) {
 
                         <button
@@ -480,7 +512,7 @@
 
 
               @if (
-                canManageMembers()
+                canManageMembers(group)
               ) {
 
                 <form
@@ -497,7 +529,7 @@
                         'member-' + group.id
                       "
                     >
-                      Add a group member
+                      Assign an administrator
                     </label>
 
                     <select
@@ -557,7 +589,7 @@
                         .length === 0
                     "
                   >
-                    Add member
+                    Assign admin
                   </button>
 
                 </form>

@@ -1,3 +1,5 @@
+import { authGuard } from './core/auth';
+import { Register } from './pages/register/register';
 import { Routes } from '@angular/router';
 
 import { Login } from './pages/login/login';
@@ -7,6 +9,7 @@ import { Groups } from './pages/groups/groups';
 import { Channels } from './pages/channels/channels';
 
 export const routes: Routes = [
+  { path: 'register', component: Register },
   {
     path: '',
     redirectTo: 'login',
@@ -18,19 +21,19 @@ export const routes: Routes = [
   },
   {
     path: 'dashboard',
-    component: Dashboard,
+    component: Dashboard, canActivate: [authGuard],
   },
   {
     path: 'users',
-    component: Users,
+    component: Users, canActivate: [authGuard], data: { superAdmin: true },
   },
   {
     path: 'groups',
-    component: Groups,
+    component: Groups, canActivate: [authGuard],
   },
   {
     path: 'channels',
-    component: Channels,
+    component: Channels, canActivate: [authGuard],
   },
   {
     path: '**',

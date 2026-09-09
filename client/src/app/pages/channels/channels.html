@@ -5,7 +5,7 @@
 
       <div>
         <h1>YuxinChat</h1>
-        <p>Administration Portal</p>
+        <p>Community workspace</p>
       </div>
     </a>
 
@@ -324,7 +324,7 @@
 
                     </div>
 
-                    @if (canManageChannels()) {
+                    @if (canManageChannels(group.id)) {
                       <button
                         class="delete-button"
                         type="button"
@@ -386,7 +386,7 @@
 
                           </div>
 
-                          @if (canManageChannels()) {
+                          @if (canManageChannels(group.id)) {
                             <button
                               class="remove-member-button"
                               type="button"
@@ -413,11 +413,12 @@
 
                     </div>
 
-                    @if (canManageChannels()) {
+                    @if (canManageChannels(group.id)) {
 
                       <div class="add-member-form">
 
                         <select
+                          [attr.aria-label]="'Add member to ' + channel.name"
                           [name]="
                             'channelMember' + channel.id
                           "

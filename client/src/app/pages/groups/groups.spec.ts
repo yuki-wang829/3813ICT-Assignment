@@ -1,3 +1,6 @@
+import { Router, provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { Groups } from './groups';
@@ -7,10 +10,13 @@ describe('Groups', () => {
   let fixture: ComponentFixture<Groups>;
 
   beforeEach(async () => {
+    localStorage.clear();
     await TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
       imports: [Groups],
     }).compileComponents();
 
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fixture = TestBed.createComponent(Groups);
     component = fixture.componentInstance;
     await fixture.whenStable();
@@ -18,5 +24,46 @@ describe('Groups', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+});
+
+// HTTP contract tests verify that sending a request never grants membership locally.
+describe('Group membership approval', () => {
+  let component: Groups;
+  let http: HttpTestingController;
+  const group = () => ({ id: 91, name: 'Review group', description: 'test', members: ['yuxin'], joinRequests: [] as {username: string; status: 'pending' | 'approved' | 'rejected'; requestedAt: string}[] });
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [Groups], providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    component = TestBed.createComponent(Groups).componentInstance;
+    component.currentUser = { username: 'applicant', displayName: 'Applicant', role: 'user' };
+    http = TestBed.inject(HttpTestingController);
+  });
+  afterEach(() => http.verify());
+  it('sends a self request, prevents double-clicks, and keeps membership unchanged', () => {
+    const item = group(); component.requestJoin(item); component.requestJoin(item);
+    const req = http.expectOne('http://localhost:3000/api/groups/91/requests');
+    expect(req.request.body).toEqual({});
+    req.flush({username:'applicant', status:'pending', requestedAt:'2026-09-09T00:00:00Z'});
+    expect(item.members).not.toContain('applicant'); expect(component.myRequest(item)?.status).toBe('pending');
+    expect(component.pendingGroups.size).toBe(0);
+  });
+  it('ordinary users cannot send administrator decisions', () => {
+    component.reviewRequest(group(), 'applicant', 'approve');
+    http.expectNone('http://localhost:3000/api/groups/91/requests/applicant');
+  });
+  it('approval replaces group membership with the server result', () => {
+    component.currentUser = {username:'yuxin', displayName:'Admin', role:'super-admin'};
+    const item = group(); component.groups = [item];
+    component.reviewRequest(item, 'applicant', 'approve');
+    const req = http.expectOne('http://localhost:3000/api/groups/91/requests/applicant');
+    expect(req.request.body).toEqual({action:'approve'});
+    req.flush({...item,members:['yuxin','applicant']});
+    expect(component.groups[0].members).toContain('applicant'); expect(component.pendingGroups.size).toBe(0);
+  });
+  it('shows a stale-decision error and re-enables controls', () => {
+    component.currentUser = {username:'yuxin', displayName:'Admin', role:'super-admin'};
+    component.reviewRequest(group(), 'applicant', 'reject');
+    http.expectOne('http://localhost:3000/api/groups/91/requests/applicant').flush({message:'Already reviewed. Refresh the list.'},{status:409,statusText:'Conflict'});
+    expect(component.errorMessage).toContain('Refresh'); expect(component.pendingGroups.size).toBe(0);
   });
 });
