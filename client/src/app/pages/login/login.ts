@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 interface LoginResponse {
   success: boolean;
+  token: string;
   user: {
     id: number;
     username: string;
@@ -16,7 +17,7 @@ interface LoginResponse {
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './login.html',
   styleUrl: './login.css'
 })
@@ -33,7 +34,7 @@ export class Login {
 
   constructor(
     private http: HttpClient,
-    private router: Router
+    private router: Router, private cdr: ChangeDetectorRef
   ) {}
 
   login(): void {
@@ -70,8 +71,9 @@ export class Login {
 
         next: (response) => {
 
-          this.isLoading = false;
+          this.isLoading = false; this.cdr.markForCheck();
 
+          localStorage.setItem('sessionToken', response.token);
           localStorage.setItem(
             'currentUser',
             JSON.stringify(response.user)
@@ -84,7 +86,7 @@ export class Login {
 
         error: (error) => {
 
-          this.isLoading = false;
+          this.isLoading = false; this.cdr.markForCheck();
 
           if (error.status === 401) {
 

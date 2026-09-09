@@ -1,4 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { forkJoin } from 'rxjs';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 interface CurrentUser {
@@ -16,7 +18,9 @@ interface CurrentUser {
 export class Dashboard implements OnInit {
   currentUser: CurrentUser | null = null;
 
-  constructor(private router: Router) {}
+  totals: { users: number | string; groups: number | string; channels: number | string } = { users: '…', groups: '…', channels: '…' };
+  error = '';
+  constructor(private router: Router, private http: HttpClient, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
     const storedUser = localStorage.getItem('currentUser');
@@ -28,6 +32,10 @@ export class Dashboard implements OnInit {
 
     try {
       this.currentUser = JSON.parse(storedUser) as CurrentUser;
+      forkJoin({users: this.http.get<unknown[]>('http://localhost:3000/api/users'), groups: this.http.get<unknown[]>('http://localhost:3000/api/groups'), channels: this.http.get<unknown[]>('http://localhost:3000/api/channels')}).subscribe({
+        next: data => { this.totals = {users:data.users.length, groups:data.groups.length, channels:data.channels.length}; this.cdr.markForCheck(); },
+        error: () => { this.error = 'Unable to load current statistics.'; this.cdr.markForCheck(); }
+      });
     } catch {
       localStorage.removeItem('currentUser');
       this.router.navigate(['/login']);
@@ -52,6 +60,8 @@ export class Dashboard implements OnInit {
   }
 
   logout(): void {
+    this.http.post('http://localhost:3000/api/logout', {}).subscribe({error: () => {}});
+    localStorage.removeItem('sessionToken');
     localStorage.removeItem('currentUser');
     this.router.navigate(['/login']);
   }

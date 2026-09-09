@@ -1,3 +1,7 @@
+# September 2026 development update
+
+See [修改说明与完成计划](docs/修改说明与完成计划.md) for the tested Phase 1 corrections, startup instructions, rubric and schedule. [Phase2.md](Phase2.md) is a working baseline, not a final submission. The original phase1.md records the submitted design and contains superseded account-creation behavior.
+
 # YuxinChat
 
 YuxinChat is a simple chat administration system developed for the 3813ICT assignment.
