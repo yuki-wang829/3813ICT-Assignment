@@ -146,3 +146,13 @@ tbody tr:hover { background: #fafbfe; }
 
 .table-scroll-hint { display: none; padding: 12px 16px; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--border); }
 @media (max-width: 1100px) { .table-scroll-hint { display: block; } }
+
+/* Channel actions share the same control geometry for links and buttons. */
+.channel-item { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.channel-details { flex: 1 1 260px; min-width: 0; }
+.channel-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.channel-actions > * { min-width: 104px; white-space: nowrap; }
+@media (max-width: 600px) {
+  .channel-actions { width: 100%; }
+  .channel-actions > * { flex: 1; }
+}
