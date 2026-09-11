@@ -1,0 +1,38 @@
+import { MongoClient } from 'mongodb';
+
+// One connection pool per server; fail startup instead of falling back to JSON.
+export async function connectDatabase() {
+  const client = new MongoClient(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017', {
+    serverSelectionTimeoutMS: 5000,
+  });
+  try {
+    await client.connect();
+    const db = client.db(process.env.MONGODB_DB || 'yuxinchat');
+    await db.command({ ping: 1 });
+    for (const name of ['users', 'groups', 'channels']) {
+      await db.collection(name).createIndex({ id: 1 }, { unique: true });
+    }
+    await db.collection('users').createIndex({ usernameKey: 1 }, { unique: true });
+    await db.collection('users').createIndex({ email: 1 }, { unique: true });
+    await db.collection('groups').createIndex({ nameKey: 1 }, { unique: true });
+    await db.collection('channels').createIndex({ groupId: 1, nameKey: 1 }, { unique: true });
+    await db.collection('sessions').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+    await db.collection('sessions').createIndex({ userId: 1 });
+    return { client, db };
+  } catch (error) {
+    await client.close();
+    throw error;
+  }
+}
+
+// Atomic counters do not reuse a deleted account's ID or race on max(id) + 1.
+export async function nextId(db, name) {
+  const counter = await db.collection('counters').findOneAndUpdate(
+    { _id: name }, { $inc: { value: 1 } }, { upsert: true, returnDocument: 'after' },
+  );
+  return counter.value;
+}
+
+export function publicDocument({ _id, usernameKey, nameKey, password, ...document }) {
+  return document;
+}

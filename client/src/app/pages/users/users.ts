@@ -31,14 +31,6 @@ interface ChatUser {
   displayName: string;
 }
 
-interface NewUserRequest {
-  username: string;
-  password: string;
-  email: string;
-  role: UserRole;
-  displayName: string;
-}
-
 @Component({
   selector: 'app-users',
   imports: [
@@ -53,14 +45,6 @@ export class Users implements OnInit {
   currentUser: CurrentUser | null = null;
 
   users: ChatUser[] = [];
-
-  newUser = {
-    username: '',
-    password: '',
-    email: '',
-    displayName: '',
-    role: 'user' as UserRole,
-  };
 
   successMessage = '';
   errorMessage = '';
@@ -182,147 +166,14 @@ export class Users implements OnInit {
     Create a new user.
     Only Super Administrator can do this.
   */
-  addUser(): void {
-
-    this.successMessage = '';
-    this.errorMessage = '';
-
-    if (
-      this.currentUser?.role !==
-      'super-admin'
-    ) {
-
-      this.errorMessage =
-        'You do not have permission to create users.';
-
-      return;
-    }
-
-    const username =
-      this.newUser.username.trim();
-
-    const password =
-      this.newUser.password.trim();
-
-    const email =
-      this.newUser.email.trim();
-
-    const displayName =
-      this.newUser.displayName.trim();
-
-    if (
-      !username ||
-      !password ||
-      !email ||
-      !displayName
-    ) {
-
-      this.errorMessage =
-        'Please complete all user fields.';
-
-      return;
-    }
-
-    const usernameExists =
-      this.users.some(
-        (user) =>
-          user.username.toLowerCase() ===
-          username.toLowerCase()
-      );
-
-    if (usernameExists) {
-
-      this.errorMessage =
-        'This username is already in use.';
-
-      return;
-    }
-
-    const emailExists =
-      this.users.some(
-        (user) =>
-          user.email.toLowerCase() ===
-          email.toLowerCase()
-      );
-
-    if (emailExists) {
-
-      this.errorMessage =
-        'This email address is already in use.';
-
-      return;
-    }
-
-    const newUserData:
-      NewUserRequest = {
-
-      username,
-      password,
-      email,
-      displayName,
-      role:
-        this.newUser.role
-    };
-
-    this.http
-      .post<ChatUser>(
-        this.apiUrl,
-        newUserData
-      )
-      .subscribe({
-
-        next: (createdUser) => {
-
-          this.users = [
-            ...this.users,
-            createdUser
-          ];
-
-          this.newUser = {
-            username: '',
-            password: '',
-            email: '',
-            displayName: '',
-            role: 'user',
-          };
-
-          this.successMessage =
-            'User created successfully.';
-
-          this.cdr.markForCheck();
-        },
-
-        error: (error) => {
-
-          console.error(
-            'Unable to create user:',
-            error
-          );
-
-          if (
-            error.error &&
-            error.error.message
-          ) {
-
-            this.errorMessage =
-              error.error.message;
-
-          } else {
-
-            this.errorMessage =
-              'Unable to create user.';
-          }
-
-          this.cdr.markForCheck();
-        }
-
-      });
+  /** Update an existing account; account creation belongs to registration. */
+  changeRole(user: ChatUser, role: string): void {
+    this.http.put<ChatUser>(`${this.apiUrl}/${user.id}/role`, { role }).subscribe({
+      next: updated => { this.users = this.users.map(u => u.id === updated.id ? updated : u); this.successMessage = 'Role updated.'; this.errorMessage = ''; this.cdr.markForCheck(); },
+      error: error => { this.errorMessage = error.error?.message || 'Unable to update role.'; this.cdr.markForCheck(); }
+    });
   }
 
-  /*
-    Delete a user.
-    Only Super Administrator can do this.
-  */
   deleteUser(
     user: ChatUser
   ): void {
@@ -425,6 +276,8 @@ export class Users implements OnInit {
   }
 
   logout(): void {
+    this.http.post('http://localhost:3000/api/logout', {}).subscribe({ error: () => {} });
+    localStorage.removeItem('sessionToken');
 
     localStorage.removeItem(
       'currentUser'

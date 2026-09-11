@@ -31,11 +31,14 @@ interface ChatUser {
   displayName: string;
 }
 
+interface JoinRequest { username: string; status: 'pending' | 'approved' | 'rejected'; requestedAt: string; reviewedBy?: string; reviewedAt?: string; }
+
 interface ChatGroup {
   id: number;
   name: string;
   description: string;
   members: string[];
+  joinRequests?: JoinRequest[];
 }
 
 @Component({
@@ -53,6 +56,8 @@ export class Groups implements OnInit {
 
   users: ChatUser[] = [];
   groups: ChatGroup[] = [];
+  channels: { id: number; name: string; groupId: number }[] = [];
+  getChannels(groupId: number) { return this.channels.filter(c => c.groupId === groupId); }
 
   newGroup = {
     name: '',
@@ -63,6 +68,7 @@ export class Groups implements OnInit {
 
   successMessage = '';
   errorMessage = '';
+  pendingGroups = new Set<number>();
 
   private readonly usersApiUrl =
     'http://localhost:3000/api/users';
@@ -87,6 +93,50 @@ export class Groups implements OnInit {
 
     this.loadUsers();
     this.loadGroups();
+    this.http.get<typeof this.channels>('http://localhost:3000/api/channels').subscribe({ next: channels => { this.channels = channels; this.cdr.markForCheck(); }, error: () => { this.errorMessage = 'Unable to load channels.'; this.cdr.markForCheck(); } });
+  }
+
+  /** Reload persisted decisions when returning to this page or after another user acts. */
+  refreshGroups(): void { this.clearMessages(); this.loadGroups(); }
+
+  /** A non-member sees only their own application status. */
+  myRequest(group: ChatGroup): JoinRequest | undefined {
+    return group.joinRequests?.find(request => request.username === this.currentUser?.username);
+  }
+
+  /** Review only pending applications in a group the current administrator manages. */
+  pendingRequests(group: ChatGroup): JoinRequest[] {
+    return group.joinRequests?.filter(request => request.status === 'pending') ?? [];
+  }
+
+  /** Request membership without adding the user to members or any channels. */
+  requestJoin(group: ChatGroup): void {
+    if (this.pendingGroups.has(group.id)) return;
+    this.clearMessages(); this.pendingGroups.add(group.id);
+    this.http.post<JoinRequest>(`${this.groupsApiUrl}/${group.id}/requests`, {}).subscribe({
+      next: request => {
+        group.joinRequests = [...(group.joinRequests ?? []).filter(r => r.username !== request.username), request];
+        this.pendingGroups.delete(group.id);
+        this.successMessage = `Request sent to ${group.name}. An administrator must approve it before you become a member.`;
+        this.cdr.markForCheck();
+      },
+      error: error => { this.pendingGroups.delete(group.id); this.errorMessage = error.error?.message || 'Unable to send request.'; this.cdr.markForCheck(); }
+    });
+  }
+
+  /** Record an administrator's decision and replace membership with the server response. */
+  reviewRequest(group: ChatGroup, username: string, action: 'approve' | 'reject'): void {
+    if (!this.canManageMembers(group) || this.pendingGroups.has(group.id)) return;
+    this.clearMessages(); this.pendingGroups.add(group.id);
+    this.http.put<ChatGroup>(`${this.groupsApiUrl}/${group.id}/requests/${encodeURIComponent(username)}`, { action }).subscribe({
+      next: updated => {
+        this.groups = this.groups.map(g => g.id === updated.id ? updated : g);
+        this.pendingGroups.delete(group.id);
+        this.successMessage = action === 'approve' ? `${username} is now a member of ${group.name}.` : `Request from ${username} rejected.`;
+        this.cdr.markForCheck();
+      },
+      error: error => { this.pendingGroups.delete(group.id); this.errorMessage = error.error?.message || 'Unable to review request.'; this.cdr.markForCheck(); }
+    });
   }
 
   /*
@@ -311,7 +361,7 @@ export class Groups implements OnInit {
 
     this.clearMessages();
 
-    if (!this.canManageMembers()) {
+    if (!this.canManageMembers(group)) {
 
       this.errorMessage =
         'You do not have permission to manage group members.';
@@ -415,7 +465,7 @@ export class Groups implements OnInit {
 
     this.clearMessages();
 
-    if (!this.canManageMembers()) {
+    if (!this.canManageMembers(group)) {
 
       this.errorMessage =
         'You do not have permission to manage group members.';
@@ -596,11 +646,11 @@ export class Groups implements OnInit {
     );
   }
 
-  canManageMembers(): boolean {
+  canManageMembers(group?: ChatGroup): boolean {
 
     return (
       this.isSuperAdmin() ||
-      this.isGroupAdmin()
+      (this.isGroupAdmin() && (!group || group.members.includes(this.currentUser!.username)))
     );
   }
 
@@ -610,7 +660,7 @@ export class Groups implements OnInit {
 
     return this.users.filter(
       (user) =>
-        !group.members.includes(
+        user.role !== 'user' && !group.members.includes(
           user.username
         )
     );
@@ -669,6 +719,8 @@ export class Groups implements OnInit {
   }
 
   logout(): void {
+    this.http.post('http://localhost:3000/api/logout', {}).subscribe({ error: () => {} });
+    localStorage.removeItem('sessionToken');
 
     localStorage.removeItem(
       'currentUser'

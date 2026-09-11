@@ -5,7 +5,7 @@
 
       <div>
         <h1>YuxinChat</h1>
-        <p>Administration Portal</p>
+        <p>Community workspace</p>
       </div>
     </a>
 
@@ -73,11 +73,11 @@
       </nav>
 
       <div class="sidebar-note">
-        <strong>Phase 1 Prototype</strong>
+        <strong>Community workspace</strong>
 
         <span>
           User data is stored persistently in a
-          server-side JSON file.
+          MongoDB database.
         </span>
       </div>
     </aside>
@@ -94,7 +94,7 @@
           </h2>
 
           <p>
-            Create user accounts, assign permission levels
+            Manage permission levels
             and review registered YuxinChat users.
           </p>
         </div>
@@ -128,116 +128,7 @@
         </div>
       }
 
-      <section class="create-card">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">
-              CREATE ACCOUNT
-            </p>
-
-            <h3>
-              Add a new user
-            </h3>
-          </div>
-
-          <p>
-            All fields are required.
-          </p>
-        </div>
-
-        <form
-          class="user-form"
-          (ngSubmit)="addUser()"
-        >
-          <div class="form-group">
-            <label for="displayName">
-              Display name
-            </label>
-
-            <input
-              id="displayName"
-              name="displayName"
-              type="text"
-              placeholder="Enter the user's full name"
-              [(ngModel)]="newUser.displayName"
-            />
-          </div>
-
-          <div class="form-group">
-            <label for="username">
-              Username
-            </label>
-
-            <input
-              id="username"
-              name="username"
-              type="text"
-              placeholder="Enter a username"
-              [(ngModel)]="newUser.username"
-            />
-          </div>
-
-          <div class="form-group">
-            <label for="email">
-              Email address
-            </label>
-
-            <input
-              id="email"
-              name="email"
-              type="email"
-              placeholder="Enter an email address"
-              [(ngModel)]="newUser.email"
-            />
-          </div>
-
-          <div class="form-group">
-            <label for="password">
-              Password
-            </label>
-
-            <input
-              id="password"
-              name="password"
-              type="password"
-              placeholder="Enter a password"
-              [(ngModel)]="newUser.password"
-            />
-          </div>
-
-          <div class="form-group">
-            <label for="role">
-              Permission level
-            </label>
-
-            <select
-              id="role"
-              name="role"
-              [(ngModel)]="newUser.role"
-            >
-              <option value="user">
-                Standard User
-              </option>
-
-              <option value="group-admin">
-                Group Administrator
-              </option>
-
-              <option value="super-admin">
-                Super Administrator
-              </option>
-            </select>
-          </div>
-
-          <button
-            class="primary-button"
-            type="submit"
-          >
-            Create user
-          </button>
-        </form>
-      </section>
-
+      <p>Users create their own accounts from the registration page. Manage their permissions here.</p>
       <section class="users-section">
         <div class="section-heading">
           <div>
@@ -256,7 +147,8 @@
         </div>
 
         <div class="table-card">
-          <div class="table-wrapper">
+          <p class="table-scroll-hint">Swipe or scroll horizontally to view roles and actions.</p>
+          <div class="table-wrapper" tabindex="0" role="region" aria-label="User directory, scroll horizontally to view all columns">
             <table>
               <thead>
                 <tr>
@@ -314,6 +206,10 @@
                     </td>
 
                     <td class="actions-cell">
+                      <select #role [value]="user.role" [attr.aria-label]="'Role for ' + user.username" [disabled]="user.username === 'yuxin' || user.username === currentUser?.username">
+                        <option value="user">Standard User</option><option value="group-admin">Group Administrator</option><option value="super-admin">Super Administrator</option>
+                      </select>
+                      <button class="secondary-button" type="button" (click)="changeRole(user, role.value)" [disabled]="user.username === 'yuxin' || user.username === currentUser?.username">Save role</button>
                       <button
                         class="delete-button"
                         type="button"

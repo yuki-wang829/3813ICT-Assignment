@@ -5,7 +5,7 @@
 
       <div>
         <h1>YuxinChat</h1>
-        <p>Administration Portal</p>
+        <p>Community workspace</p>
       </div>
     </a>
 
@@ -75,7 +75,7 @@
       </nav>
 
       <div class="sidebar-note">
-        <strong>Phase 1</strong>
+        <strong>Community</strong>
 
         @if (currentUser?.role === 'super-admin') {
           <span>
@@ -128,6 +128,7 @@
         </div>
       </section>
 
+      @if (error) { <p role="alert">{{ error }}</p> }
       <section
         class="stats-grid"
         aria-label="Application statistics"
@@ -138,7 +139,7 @@
 
             <div>
               <p>Total users</p>
-              <strong>3</strong>
+              <strong>{{ totals.users }}</strong>
               <span>Registered accounts</span>
             </div>
           </article>
@@ -149,7 +150,7 @@
 
           <div>
             <p>Total groups</p>
-            <strong>3</strong>
+            <strong>{{ totals.groups }}</strong>
             <span>Active groups</span>
           </div>
         </article>
@@ -159,7 +160,7 @@
 
           <div>
             <p>Total channels</p>
-            <strong>6</strong>
+            <strong>{{ totals.channels }}</strong>
             <span>Available channels</span>
           </div>
         </article>
@@ -218,7 +219,7 @@
                 </h4>
 
                 <p>
-                  Create accounts, review roles and manage
+                  Review roles and manage
                   registered users.
                 </p>
               </div>
@@ -244,8 +245,7 @@
                 </h4>
 
                 <p>
-                  Create groups and assign users to the correct
-                  communities.
+                  Create groups and review membership requests.
                 </p>
               } @else if (currentUser?.role === 'group-admin') {
                 <h4>
@@ -261,7 +261,7 @@
                 </h4>
 
                 <p>
-                  View available groups and group members.
+                  Browse groups and request membership.
                 </p>
               }
             </div>
@@ -318,7 +318,7 @@
             </p>
 
             <h3>
-              Phase 1 overview
+              Workspace overview
             </h3>
           </div>
         </div>
@@ -368,7 +368,7 @@
 
           <div class="activity-item">
             <div class="activity-icon">
-              JSON
+              DB
             </div>
 
             <div>
@@ -378,7 +378,7 @@
 
               <p>
                 User, group and channel data is stored
-                persistently in server-side JSON files.
+                persistently in MongoDB.
               </p>
             </div>
 

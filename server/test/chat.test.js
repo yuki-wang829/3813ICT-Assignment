@@ -1,0 +1,75 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { io as clientSocket } from 'socket.io-client';
+import { ObjectId } from 'mongodb';
+import { connectDatabase } from '../src/database.js';
+import { migrateJson } from '../src/migration.js';
+import { createApp } from '../src/app.js';
+import { attachChat } from '../src/chat.js';
+let client, db, server, chat, url, a, b, token;
+const sockets=[];
+async function connect(t) {
+ const socket=clientSocket(url,{auth:{token:t},transports:['websocket'],reconnection:false});sockets.push(socket);
+ await Promise.race([once(socket,'connect'),once(socket,'connect_error').then(([e])=>{throw e;})]);return socket;
+}
+const emit=(socket,event,payload)=>socket.timeout(2000).emitWithAck(event,payload);
+async function login(username,password) {
+ const response=await fetch(url+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});return (await response.json()).token;
+}
+before(async()=>{
+ process.env.MONGODB_DB='yuxinchat_test_chat_'+randomUUID().replaceAll('-','');
+ ({client,db}=await connectDatabase());await migrateJson(db,fileURLToPath(new URL('../data',import.meta.url)));
+ const app=createApp(db);server=createServer(app);chat=await attachChat(server,db);app.locals.chat=chat;
+ server.listen(0,'127.0.0.1');await once(server,'listening');url=`http://127.0.0.1:${server.address().port}`;
+ a=await connect(await login('yuxin','yuxin666'));token=await login('user1','user123');b=await connect(token);
+});
+after(async()=>{for(const s of sockets)s.disconnect();if(chat)await chat.close();if(db)await db.dropDatabase();if(client)await client.close();});
+
+test('socket rejects unauthenticated handshake and non-member history',async()=>{
+ await assert.rejects(connect('invalid'),/sign in/);
+ assert.equal((await emit(b,'channel:join',{channelId:4})).code,'FORBIDDEN');
+ assert.equal((await emit(b,'channel:history',{channelId:4})).code,'FORBIDDEN');
+});
+test('two users receive saved messages; sender identity cannot be forged',async()=>{
+ assert.equal((await emit(a,'channel:join',{channelId:1})).ok,true);
+ const notice=once(a,'presence:changed');
+ assert.equal((await emit(b,'channel:join',{channelId:1})).ok,true);
+ assert.equal((await notice)[0].action,'joined');
+ const delivered=once(b,'message:created');
+ const result=await emit(a,'message:send',{channelId:1,clientId:randomUUID(),text:'Hello live chat',username:'forged',senderId:999});
+ assert.equal(result.ok,true);assert.equal(result.message.username,'yuxin');
+ assert.equal((await delivered)[0].id,result.message.id);
+ assert.equal((await db.collection('messages').findOne({_id:new ObjectId(result.message.id)})).text,'Hello live chat');
+});
+test('retry is idempotent; changed payload conflicts; invalid text is rejected',async()=>{
+ const payload={channelId:1,clientId:randomUUID(),text:'Retry me'};
+ const first=await emit(a,'message:send',payload), second=await emit(a,'message:send',payload);
+ assert.equal(first.message.id,second.message.id);
+ assert.equal(await db.collection('messages').countDocuments({clientId:payload.clientId}),1);
+ assert.equal((await emit(a,'message:send',{...payload,text:'Changed'})).code,'CONFLICT');
+ for(const text of [' ', 'x'.repeat(2001), {$ne:null}])assert.equal((await emit(a,'message:send',{...payload,clientId:randomUUID(),text})).code,'INVALID');
+});
+test('history paginates without overlap and remains after reconnection',async()=>{
+ await db.collection('messages').insertMany(Array.from({length:55},(_,i)=>({_id:new ObjectId(),channelId:1,clientId:randomUUID(),senderId:1,username:'yuxin',displayName:'Yuxin',text:'History '+i,createdAt:new Date()})));
+ const first=await emit(b,'channel:history',{channelId:1});assert.equal(first.messages.length,50);assert.ok(first.before);
+ const second=await emit(b,'channel:history',{channelId:1,before:first.before});assert.equal(second.messages.length,7);assert.equal(second.before,null);
+ assert.ok(second.messages.every(m=>!first.messages.some(n=>n.id===m.id)));
+ assert.equal((await emit(b,'channel:history',{channelId:1,before:'bad'})).code,'INVALID');
+ b.disconnect();b=await connect(token);
+ const restored=await emit(b,'channel:join',{channelId:1});assert.equal(restored.messages.length,50);
+});
+test('revocation blocks sending, history and future live deliveries',async()=>{
+ const revoked=once(b,'access:revoked');
+ await db.collection('channels').updateOne({id:1},{$pull:{members:'user1'}});await chat.revalidate();await revoked;
+ assert.equal((await emit(b,'message:send',{channelId:1,clientId:randomUUID(),text:'blocked'})).code,'FORBIDDEN');
+ assert.equal((await emit(b,'channel:history',{channelId:1})).code,'FORBIDDEN');
+ let leaked=false;b.on('message:created',()=>{leaked=true;});
+ assert.equal((await emit(a,'message:send',{channelId:1,clientId:randomUUID(),text:'Private after removal'})).ok,true);
+ assert.equal(leaked,false);
+ await db.collection('sessions').deleteMany({userId:3});
+ assert.equal((await emit(b,'channel:history',{channelId:1})).code,'UNAUTHORIZED');
+});

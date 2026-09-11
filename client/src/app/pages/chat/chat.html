@@ -1,0 +1,25 @@
+<div class="chat-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/dashboard"><div class="brand-icon">Y</div><div><h1>YuxinChat</h1><p>Community workspace</p></div></a>
+    <a class="button-link secondary-button" routerLink="/channels">Back to channels</a>
+  </header>
+  <main class="chat-panel">
+    <header class="chat-heading">
+      <div><p class="eyebrow">{{ chat.channel()?.groupName || 'CHANNEL CHAT' }}</p><h2>#{{ chat.channel()?.name || 'Chat' }}</h2></div>
+      <span role="status">{{ chat.status() }}</span>
+    </header>
+    @if (chat.error()) { <p class="message error-message" role="alert">{{ chat.error() }} <a routerLink="/login">Sign in</a></p> }
+    <p class="chat-notice" role="status">{{ chat.notice() }}</p>
+    @if (chat.before()) { <button class="secondary-button" type="button" [disabled]="chat.loading() || !chat.ready()" (click)="chat.earlier()">{{ chat.loading() ? 'Loading…' : 'Load earlier messages' }}</button> }
+    <section class="chat-messages" aria-label="Messages" aria-live="polite" aria-relevant="additions">
+      @for (message of chat.messages(); track message.id) {
+        <article class="chat-message"><div class="chat-meta"><strong>{{ message.displayName }}</strong><span>@{{ message.username }}</span><time [attr.datetime]="message.createdAt">{{ message.createdAt | date:'MMM d, HH:mm:ss' }}</time></div><p>{{ message.text }}</p></article>
+      } @empty { <p class="chat-empty">{{ chat.ready() ? 'No messages yet. Start the conversation.' : 'Messages will appear when connected.' }}</p> }
+    </section>
+    <form class="chat-compose" (ngSubmit)="send()">
+      <label for="message">Message</label>
+      <textarea id="message" name="message" [(ngModel)]="draft" maxlength="2000" rows="3" [disabled]="!chat.ready() || chat.sending()" placeholder="Write a message…" aria-describedby="message-help"></textarea>
+      <div class="chat-compose-footer"><span id="message-help">{{ draft.length }}/2000 · Text stays here if sending fails.</span><button type="submit" class="primary-button" [disabled]="!chat.ready() || chat.sending() || !draft.trim()">{{ chat.sending() ? 'Sending…' : 'Send message' }}</button></div>
+    </form>
+  </main>
+</div>

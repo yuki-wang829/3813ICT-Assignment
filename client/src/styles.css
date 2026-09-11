@@ -1,1 +1,4 @@
-/* You can add global styles to this file, and also import other style files */
+/* One shared visual system for login, registration and every workspace page. */
+@import './styles/theme.css';
+@import './styles/workspace.css';
+@import './styles/auth.css';

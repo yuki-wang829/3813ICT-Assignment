@@ -1,0 +1,27 @@
+/* Auth-specific layout; buttons, fields, colors and feedback use the shared theme. */
+.login-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100dvh; }
+.welcome-panel { display: flex; flex-direction: column; justify-content: space-between; padding: 44px 10%; background: #eaf0fa; border-right: 1px solid var(--border); }
+.welcome-content { max-width: 480px; padding: 60px 0; }
+.welcome-content h2 { font-size: clamp(30px, 3.5vw, 48px); margin-bottom: 22px; }
+.welcome-content p, .description { color: var(--muted); }
+.feature-list { display: grid; gap: 18px; margin-top: 30px; }
+.feature-item { display: flex; align-items: center; gap: 12px; }
+.feature-item > span { display: grid; place-items: center; height: 28px; width: 28px; border-radius: 50%; background: var(--surface); color: var(--brand); }
+.copyright { font-size: 12px; color: var(--muted); }
+.login-panel { display: flex; align-items: center; justify-content: center; padding: 40px; }
+.login-card { width: 100%; max-width: 440px; }
+.login-heading { margin-bottom: 26px; }
+.login-heading > p:last-child, .login-card > p { margin-top: 12px; color: var(--muted); }
+.login-form { display: grid; gap: 18px; margin: 24px 0; }
+.login-button { width: 100%; min-height: 46px; }
+.login-form .error-message { margin: 0; }
+.mobile-brand { display: none; margin-bottom: 30px; }
+.demo-note { display: grid; gap: 6px; margin-top: 24px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; color: var(--muted); font-size: 12px; }
+.demo-note strong { color: var(--text); }
+@media (max-width: 900px) {
+  .login-page { grid-template-columns: 1fr; }
+  .welcome-panel { display: none; }
+  .login-panel { padding: 32px 24px; }
+  .mobile-brand { display: flex; }
+}
+@media (max-width: 520px) { .login-panel { padding: 28px 20px; } }
