@@ -1,135 +1,64 @@
-# September 2026 development update
+# YuxinChat — Phase 2 in progress
 
-See [修改说明与完成计划](docs/修改说明与完成计划.md) for the tested Phase 1 corrections, startup instructions, rubric and schedule. [Phase2.md](Phase2.md) is a working baseline, not a final submission. The original phase1.md records the submitted design and contains superseded account-creation behavior.
+Angular 22 + Express + MongoDB (official Node.js driver, no Mongoose).
+The MongoDB milestone is implemented; Socket.IO chat, images and final E2E evidence are still pending.
 
-# YuxinChat
+## First setup
 
-YuxinChat is a simple chat administration system developed for the 3813ICT assignment.
+Use Node.js 22.13+ (this project has been tested with Node.js 24) and a running local MongoDB 8.0.
 
-This repository contains the Phase 1 implementation of the project. The application uses Angular for the client side and Node.js with Express for the server side.
-
-## Project Structure
-
-The project is divided into two main parts:
-
-- `client/` - Angular frontend application
-- `server/` - Node.js and Express backend server
-- `server/data/` - JSON files used to store users, groups and channels
-- `phase1.md` - Phase 1 project documentation
-
-## Main Features
-
-The Phase 1 application includes:
-
-- User login
-- User roles
-- User management
-- Group management
-- Channel management
-- Add and remove group members
-- Add and remove channel members
-- JSON data storage
-- Communication between Angular and the Express server
-
-The system supports three user roles:
-
-- Super Administrator
-- Group Administrator
-- Standard User
-
-Different roles have different levels of access to the administration functions.
-
-## Running the Server
-
-Open a terminal and go to the server folder:
-
-```bash
+```sh
+# Terminal 1: backend; run from repository root
 cd server
+npm ci
+npm run migrate
+npm start
 ```
 
-Install the required packages:
+The migration reads `server/data/*.json`, validates relationships, hashes legacy passwords, and imports into an empty `yuxinchat` database. Original JSON files remain unchanged. Repeating a completed migration is a no-op. An incomplete import is not overwritten: choose a fresh database and investigate the failure.
 
-```bash
-npm install
-```
+Optional: copy `server/.env.example` to `server/.env` to configure `MONGODB_URI`, `MONGODB_DB`, and `PORT`. Do not commit real credentials. To import another Phase 1 data directory, set `DATA_DIR` to its absolute path when running `npm run migrate`. Stop the old JSON server before importing its live data.
 
-Start the server:
-
-```bash
-node server.js
-```
-
-The server runs on:
-
-```text
-http://localhost:3000
-```
-
-## Running the Client
-
-Open another terminal and go to the client folder:
-
-```bash
+```sh
+# Terminal 2: frontend; run from repository root
 cd client
+npm ci
+npm start -- --poll 1000
 ```
 
-Install the required packages:
+Open http://localhost:4200. The API listens on 127.0.0.1:3000. Keep MongoDB and both application processes running. Do not start a second copy on the same port. The current frontend still expects API port 3000.
 
-```bash
-npm install
+## MongoDB startup on this Mac
+
+For a Homebrew service: `brew services start mongodb-community@8.0`.
+Alternatively, run `mongod --dbpath /absolute/path/to/your/data-directory --bind_ip 127.0.0.1 --port 27017` in a separate terminal, using the same directory every time. A different data directory is a different database instance. Never run both on port 27017 at once.
+
+Check the connection: `mongosh "mongodb://127.0.0.1:27017" --quiet --eval 'db.runCommand({ ping: 1 })'`.
+
+## Test accounts after importing supplied fixtures
+
+| Role | Username | Password |
+|---|---|---|
+| Super Admin | yuxin | yuxin666 |
+| Group Admin | groupadmin | group123 |
+| Standard User | user1 | user123 |
+
+Users register themselves. Standard users request group membership and wait for approval. Channel members must belong to the parent group.
+
+## Tests
+
+MongoDB must be running. Backend tests generate and remove a unique `yuxinchat_test_*` database; they never use the application database.
+
+```sh
+cd server
+npm test
 ```
 
-Start the Angular application:
+In `client`, run `npm test -- --watch=false` and `npm run build`.
 
-```bash
-ng serve
-```
+## Documentation
 
-The client runs on:
-
-```text
-http://localhost:4200
-```
-
-## Test Accounts
-
-The following accounts can be used to test the different user roles.
-
-### Super Administrator
-
-- Username: `yuxin`
-- Password: `yuxin666`
-
-### Group Administrator
-
-- Username: `groupadmin`
-- Password: `group123`
-
-### Standard User
-
-- Username: `user1`
-- Password: `user123`
-
-## Data Storage
-
-Phase 1 uses JSON files for simple server-side data storage.
-
-The files are located in:
-
-```text
-server/data/
-```
-
-The main data files are:
-
-- `users.json`
-- `groups.json`
-- `channels.json`
-
-## Phase 1 Documentation
-
-More information about the project structure, data structures, Angular architecture, server communication and authentication is available in:
-
-```text
-phase1.md
-```
+- [Phase 2 implementation and API](Phase2.md)
+- [MongoDB milestone and demonstration](docs/Phase2-MongoDB.md)
+- [Phase 1 corrections and original schedule](docs/修改说明与完成计划.md)
+- [Original submitted Phase 1 design](phase1.md)

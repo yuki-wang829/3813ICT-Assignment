@@ -12,3 +12,8 @@ client/dist/
 
 # Logs
 *.log
+# Local database configuration and files
+.env
+.env.*
+!.env.example
+.mongodb-data/

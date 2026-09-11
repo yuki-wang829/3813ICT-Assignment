@@ -4,7 +4,9 @@
 **Student Number:** s5415967  
 **Workshop:** Wednesday 3:00 PM  
 **Repository:** https://github.com/yuki-wang829/3813ICT-Assignment  
-**Status:** Development baseline, 9 September 2026. NOT a completed Phase 2 submission.
+**Status:** MongoDB milestone, 11 September 2026. NOT a completed Phase 2 submission.
+
+See [MongoDB implementation, limitations and demo](docs/Phase2-MongoDB.md) and [current setup](README.md).
 
 ## Sources and scope
 
@@ -12,11 +14,11 @@ Assignment-2026.pdf and the Canvas Phase 2 rubric require Angular 20+, Express, 
 
 ## Implemented baseline
 
-Self-registration always creates Standard Users. Standard Users must request group membership; an authorized administrator approves or rejects the request before membership changes. Administrators manage existing users. Groups display their child channels; links select the correct parent group in the channel form. Server-side sessions, role checks and parent membership checks protect mutations. Angular route guards verify identity with the server. Dashboard counts load live data. Persistence remains JSON in this baseline.
+Self-registration always creates Standard Users. Standard Users must request group membership; an authorized administrator approves or rejects the request before membership changes. Administrators manage existing users. Groups display their child channels; links select the correct parent group in the channel form. Server-side sessions, role checks and parent membership checks protect mutations. Angular route guards verify identity with the server. Dashboard counts load live data. Runtime persistence now uses MongoDB; original JSON is an explicit one-time migration source.
 
 ## Current API
 
-All `/api` endpoints except login and registration require `Authorization: Bearer <token>`. Errors use `{ "message": "..." }`; login failure also returns `success: false`. HTTP 400 means invalid input, 401 means unauthenticated, 403 means forbidden, 404 means missing resource, 409 means duplicate registration, duplicate membership requests or already-reviewed decisions. JSON read/write failures return 500 rather than silently losing existing data.
+All `/api` endpoints except login and registration require `Authorization: Bearer <token>`. Errors use `{ "message": "..." }`; login failure also returns `success: false`. HTTP 400 means invalid input, 401 means unauthenticated, 403 means forbidden, 404 means missing resource, 409 means duplicate registration, duplicate membership requests or already-reviewed decisions. Database failures return 500 rather than falling back to JSON. Duplicate database keys return 409.
 
 | Method | Endpoint | Input | Success | Permission |
 |---|---|---|---|---|
@@ -57,9 +59,13 @@ Safe user: `{id, username, displayName, email, role}`. Group: `{id, name, descri
 
 Domain interfaces currently remain local to existing components. In Phase 2, extract shared models and domain HTTP services rather than duplicating endpoints. Use a dedicated SocketService with connection lifecycle cleanup and signals for selected group/channel and message state.
 
-## Proposed MongoDB design — not implemented
+## MongoDB design — implemented milestone
 
-Use separate `users`, `groups`, `channels`, `messages` and, if needed, `uploads` collections. Replace username relationships with stable IDs; document a migration mapping from Phase 1 numeric IDs. Users need normalized unique username/email indexes. Channels need a unique compound index on groupId/name. Messages need a channelId/createdAt/_id index and cursor pagination. Define whether group ownership uses explicit adminIds after reviewing the briefing. Do not use Mongoose.
+The official driver connects once at startup. Collections are users, groups, channels, sessions, counters and migrations. Numeric API IDs and immutable username membership references are preserved for frontend compatibility. Internal ObjectIds and normalized index fields are omitted from API responses. Users have unique usernameKey/email indexes; groups have a unique nameKey; channels have a unique groupId/nameKey compound index. Counters allocate monotonically increasing IDs atomically. Sessions store token hashes and an expiresAt TTL index; request-time expiry checks reject stale sessions before TTL deletion.
+
+Migration validates all three JSON files and relationships before importing an empty database, hashes legacy passwords, preserves joinRequests and records completion. It never overwrites an existing populated database. Completed imports may be rerun safely; an interrupted import requires investigation and a fresh target. Stop the JSON API during import.
+
+Group approval updates request state and membership in one atomic document update. Other cross-collection cascades are sequential in a single-process mutation queue, not database transactions; crash atomicity and multi-instance support remain limitations. See the milestone document.
 
 ## Proposed Socket contract — not implemented
 
@@ -80,7 +86,7 @@ Run from `server`: `npm ci && npm test`. Run from `client`: `npm ci`, `npm test 
 | Existing component smoke tests | Angular/Vitest | creation; required providers supplied; stale starter-title assertion corrected |
 | Browser walkthrough | Interactive browser | registration, login, parent-selected creation, child displayed under group |
 
-Recorded baseline: 9 backend test cases and 15 Angular test cases passed; production build passed. Browser walkthrough is a manual/agent-assisted check, **not an automated E2E test suite**. MongoDB, Socket.IO, image and browser E2E tests still need implementation before final submission. Do not claim full rubric testing from these baseline results.
+MongoDB milestone: 13 backend test cases passed using an isolated real database; baseline 15 Angular test cases passed; production build passed. Browser walkthrough is a manual/agent-assisted check, **not an automated E2E test suite**. Socket.IO, image and browser E2E tests still need implementation before final submission. Do not claim full rubric testing from these baseline results.
 
 ## Design documents — pending
 
@@ -88,4 +94,4 @@ Preserve the current visual language and document these updated flows: login -> 
 
 ## Shared styles
 
-The global styles.css imports styles/theme.css (tokens and controls), styles/workspace.css (all authenticated layouts) and styles/auth.css (authentication layout). Page CSS files no longer duplicate shared controls. Join requests persist in the existing group JSON document, with request identity and review permission checked server-side; the normal member-assignment endpoint cannot bypass approval for Standard Users. The MongoDB migration must include these requests.
+The global styles.css imports styles/theme.css (tokens and controls), styles/workspace.css (all authenticated layouts) and styles/auth.css (authentication layout). Page CSS files no longer duplicate shared controls. Join requests persist in the MongoDB group document, with request identity and review permission checked server-side; the normal member-assignment endpoint cannot bypass approval for Standard Users. The migration preserves existing requests.
