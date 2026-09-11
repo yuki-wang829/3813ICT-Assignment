@@ -4,7 +4,7 @@
 **Student Number:** s5415967  
 **Workshop:** Wednesday 3:00 PM  
 **Repository:** https://github.com/yuki-wang829/3813ICT-Assignment  
-**Status:** MongoDB milestone, 11 September 2026. NOT a completed Phase 2 submission.
+**Status:** MongoDB and text-chat milestone, 11 September 2026. NOT a completed Phase 2 submission.
 
 See [MongoDB implementation, limitations and demo](docs/Phase2-MongoDB.md) and [current setup](README.md).
 
@@ -67,9 +67,9 @@ Migration validates all three JSON files and relationships before importing an e
 
 Group approval updates request state and membership in one atomic document update. Other cross-collection cascades are sequential in a single-process mutation queue, not database transactions; crash atomicity and multi-instance support remain limitations. See the milestone document.
 
-## Proposed Socket contract — not implemented
+## Socket.IO text chat — implemented milestone
 
-Authenticate the connection using the session. Before joining a room or accepting a message, check current group/channel membership on the server. Suggested events: `channel:join`, `channel:leave`, `message:send`, `message:created`, `presence:changed`, `membership:changed`. Define payloads, acknowledgements and error codes during implementation. Persist messages before emitting them; remove access immediately when membership is revoked. Do not trust usernames supplied by the sender. Handle disconnects, reconnection, duplicate sends and history pagination.
+See [full socket events, data, errors and demo](docs/Phase2-Sockets.md). Authenticated channel members can exchange persistent text messages, load history pages and rejoin after reconnecting. Messages are stored before broadcast; unique client identifiers deduplicate retries. Recipient permissions are checked against MongoDB. Angular uses a lazy Chat page and a component-scoped ChatService with signals and cleanup.
 
 ## Tests and evidence
 

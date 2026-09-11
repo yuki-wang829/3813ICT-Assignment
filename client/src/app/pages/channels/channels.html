@@ -73,7 +73,7 @@
       </nav>
 
       <div class="sidebar-note">
-        <strong>Phase 1 Prototype</strong>
+        <strong>Community workspace</strong>
 
         @if (canManageChannels()) {
           <span>
@@ -81,7 +81,7 @@
           </span>
         } @else {
           <span>
-            Channel information is available in read-only mode.
+            Open a channel you belong to and start chatting.
           </span>
         }
       </div>
@@ -324,6 +324,9 @@
 
                     </div>
 
+                    @if (channel.members.includes(currentUser?.username || '') && group.members.includes(currentUser?.username || '')) {
+                      <a class="primary-button" [routerLink]="['/chat', channel.id]">Open chat</a>
+                    }
                     @if (canManageChannels(group.id)) {
                       <button
                         class="delete-button"

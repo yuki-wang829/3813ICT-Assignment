@@ -1,9 +1,15 @@
 import { connectDatabase } from './src/database.js';
 import { createApp } from './src/app.js';
+import { createServer } from 'node:http';
+import { attachChat } from './src/chat.js';
 
 try {
   const { client, db } = await connectDatabase();
-  const server = createApp(db).listen(Number(process.env.PORT || 3000), '127.0.0.1', () => {
+  const app = createApp(db);
+  const server = createServer(app);
+  const chat = await attachChat(server, db);
+  app.locals.chat = chat;
+  server.listen(Number(process.env.PORT || 3000), '127.0.0.1', () => {
     console.log(`YuxinChat server running with MongoDB on http://localhost:${server.address().port}`);
   });
   server.on('error', async error => {
@@ -11,7 +17,7 @@ try {
     await client.close();
     process.exitCode = 1;
   });
-  const stop = () => server.close(async () => { await client.close(); process.exit(0); });
+  const stop = async () => { await chat.close(); await client.close(); process.exit(0); };
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
 } catch (error) {

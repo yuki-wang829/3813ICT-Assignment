@@ -27,7 +27,7 @@ export function createApp(db) {
     let release;
     mutations = new Promise(resolve => { release = resolve; });
     const end = res.end;
-    res.end = function (...args) { try { return end.apply(this, args); } finally { release(); } };
+    res.end = function (...args) { try { return end.apply(this, args); } finally { release(); void app.locals.chat?.revalidate().catch(() => {}); } };
     // Do not release on an early client disconnect while the handler still writes.
     previous.then(() => { if (res.destroyed) release(); else next(); });
   });

@@ -9,6 +9,7 @@ import { Groups } from './pages/groups/groups';
 import { Channels } from './pages/channels/channels';
 
 export const routes: Routes = [
+  { path: 'chat/:id', loadComponent: () => import('./pages/chat/chat').then(m => m.Chat), canActivate: [authGuard] },
   { path: 'register', component: Register },
   {
     path: '',

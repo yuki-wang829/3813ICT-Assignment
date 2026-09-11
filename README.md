@@ -1,7 +1,7 @@
 # YuxinChat — Phase 2 in progress
 
 Angular 22 + Express + MongoDB (official Node.js driver, no Mongoose).
-The MongoDB milestone is implemented; Socket.IO chat, images and final E2E evidence are still pending.
+MongoDB and Socket.IO text chat/history are implemented; images and final E2E evidence are still pending.
 
 ## First setup
 
@@ -56,9 +56,14 @@ npm test
 
 In `client`, run `npm test -- --watch=false` and `npm run build`.
 
+## Chat
+
+Sign in, open Channels, then Open chat on a channel you belong to. Use a second browser with another channel member to test live messages.
+
 ## Documentation
 
 - [Phase 2 implementation and API](Phase2.md)
+- [Socket.IO events and demonstration](docs/Phase2-Sockets.md)
 - [MongoDB milestone and demonstration](docs/Phase2-MongoDB.md)
 - [Phase 1 corrections and original schedule](docs/修改说明与完成计划.md)
 - [Original submitted Phase 1 design](phase1.md)
