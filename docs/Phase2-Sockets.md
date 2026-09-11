@@ -48,3 +48,9 @@ References: [Socket.IO delivery guarantees](https://socket.io/docs/v4/delivery-g
 ## Recorded verification
 
 18 backend tests and 19 frontend tests passed; production build passed. Browser walkthrough verified login, Channels → general → Open chat, sending one labeled demo message, clearing the composer, and recovering the message after page refresh. The two-user realtime and revocation scenarios were exercised by automated Socket.IO clients against an isolated MongoDB test database. Browser walkthrough is not a full automated browser E2E suite.
+
+## Group-chat interface update
+
+Chat now uses a full-height conversation layout: searchable channels grouped under their parent group, own messages on the right and other members on the left, local-date separators, and a bottom composer. Mobile shows either the conversation list or the active chat. Enter sends; Shift+Enter inserts a newline; IME composition is not submitted. Drafts are kept per channel while this page is open. Scrolling near the bottom follows new messages; reading earlier messages shows a New messages button instead. Loading earlier history preserves the scroll offset.
+
+Route parameter changes are observed rather than read once. Switching channels clears old messages and ignores late asynchronous replies from the old connection. An added regression test checks this isolation. Frontend total: 20 passing tests; production build passed without budget warnings. Browser verification covered switching channels, left/right bubbles, mobile list navigation and Shift+Enter without sending the temporary draft.

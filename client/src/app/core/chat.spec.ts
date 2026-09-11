@@ -35,4 +35,13 @@ describe('ChatService', () => {
   await join();service.before.set(message.id);mock.ack.mockRejectedValueOnce(new Error('offline'));
   await service.earlier();expect(service.messages()).toEqual([message]);expect(service.before()).toBe(message.id);expect(service.loading()).toBe(false);
  });
+ it('clears previous channel history and ignores a late join response',async()=>{
+  let resolve!: (value: unknown) => void;
+  mock.ack.mockReturnValueOnce(new Promise(r=>{resolve=r;}));
+  const pending=mock.handlers['connect']();
+  service.messages.set([message]);service.open(2);
+  expect(service.messages()).toEqual([]);expect(service.ready()).toBe(false);
+  resolve({ok:true,channel:{id:1,name:'old',groupName:'Old'},messages:[message],before:null});
+  await pending;expect(service.messages()).toEqual([]);expect(service.channel()).toBe(null);
+ });
 });
