@@ -222,3 +222,11 @@ request/approval membership, group theme editing, chat persistence, online admin
 and denied access to another group's channel. The access-error recovery wording was improved and
 rechecked. The production build passed without budget warnings. Native image upload, independent
 multi-browser flows, mobile/accessibility checks and final submission documentation remain pending.
+
+## Repeatable image and responsive chat E2E — 20 September 2026
+
+[Browser E2E runner and screenshots](docs/Phase2-Browser-E2E.md) adds real two-account browser
+verification for avatar/image upload, live delivery, persisted history, validation recovery and
+390-pixel chat layouts. 11 scenario checks passed, plus 38 frontend unit tests and the production
+build. Default avatar initials now use a consistent circular appearance. See the linked document
+for reproducible commands, isolation/cleanup and remaining acceptance limits.

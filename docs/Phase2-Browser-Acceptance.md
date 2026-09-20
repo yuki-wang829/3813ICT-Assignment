@@ -38,3 +38,11 @@ access flow successfully. This was a template-only correction; backend behavior 
 Existing automated baseline: 50 backend and 38 frontend tests passed in the preceding milestone.
 This milestone reran the production build (passed with no budget warning), not those unchanged
 suites. The walkthrough does not establish that every rubric item is complete or predict a grade.
+
+## Subsequent automated coverage
+
+The later [repeatable browser E2E suite](Phase2-Browser-E2E.md) now verifies file-input avatar/chat
+uploads, independent two-account realtime delivery, image persistence and narrow/reduced-height
+layouts. Its 11 checks passed. This supersedes those pending items above within the documented
+scope; operating-system file chooser interaction, physical-phone keyboard behaviour and the other
+listed final acceptance work are not claimed complete.

@@ -17,3 +17,6 @@ client/dist/
 .env.*
 !.env.example
 .mongodb-data/
+
+# Local browser acceptance artifacts
+server/e2e-results/

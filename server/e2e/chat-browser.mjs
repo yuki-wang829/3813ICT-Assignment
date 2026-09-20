@@ -1,0 +1,133 @@
+/** Real browser acceptance against a fresh database, real HTTP and Socket.IO.
+ * Build the Angular client first. Never connects to an existing application database.
+ */
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {once} from 'node:events';
+import {readFile,mkdir} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+import express from 'express';
+import sharp from 'sharp';
+import {chromium} from 'playwright';
+import {connectDatabase} from '../src/database.js';
+import {migrateJson} from '../src/migration.js';
+import {createApp} from '../src/app.js';
+import {attachChat} from '../src/chat.js';
+
+const root=fileURLToPath(new URL('../../',import.meta.url));
+const dist=path.join(root,'client/dist/client/browser');
+const output=path.join(root,'server/e2e-results');
+await readFile(path.join(dist,'index.html')); // Fail before opening any database if the build is missing.
+await mkdir(output,{recursive:true});
+process.env.MONGODB_DB='yuxinchat_test_browser_'+randomUUID().replaceAll('-','');
+const {db,client}=await connectDatabase();
+let server,chat,browser;
+const results=[],errors=[];
+function passed(name){results.push(name);console.log('PASS:',name);}
+// Bounded condition polling makes network/UI readiness explicit without fixed sleeps.
+async function until(check,label){
+ const deadline=Date.now()+10000;
+ do{if(await check())return;await new Promise(r=>setTimeout(r,80));}while(Date.now()<deadline);
+ throw new Error('Timed out: '+label);
+}
+async function decoded(locator){await locator.waitFor({state:'visible'});await until(()=>locator.evaluate(img=>img.complete&&img.naturalWidth>0),'decoded image');}
+async function login(page,username,password){
+ await page.goto(origin+'/login');
+ await page.getByRole('textbox',{name:'Username',exact:true}).fill(username);
+ await page.getByRole('textbox',{name:'Password',exact:true}).fill(password);
+ await page.getByRole('button',{name:'Sign in',exact:true}).click();
+ await page.waitForURL('**/dashboard');
+}
+async function join(page,id){await page.goto(origin+'/chat/'+id);await page.getByRole('status').filter({hasText:/^Connected$/}).waitFor();}
+let origin;
+try{
+ await migrateJson(db,path.join(root,'server/data'));
+ const backend=createApp(db),app=express();
+ // Rewrite only the test-served build's API origin; no production source/config is changed.
+ app.use(async(req,res,next)=>{
+  if(req.path.startsWith('/api'))return next();
+  if(req.path.endsWith('.js')){
+   const file=path.resolve(dist,'.'+req.path);
+   if(!file.startsWith(dist+path.sep))return res.sendStatus(400);
+   try{return res.type('js').send((await readFile(file,'utf8')).replaceAll('http://localhost:3000',origin));}catch{return res.sendStatus(404);}
+  }
+  next();
+ });
+ app.use(express.static(dist));
+ app.use(backend);
+ app.use((req,res)=>req.path.startsWith('/api')?res.sendStatus(404):res.sendFile(path.join(dist,'index.html')));
+ server=app.listen(0,'127.0.0.1');await once(server,'listening');origin='http://127.0.0.1:'+server.address().port;
+ chat=await attachChat(server,db);backend.locals.chat=chat;chat.io.engine.opts.cors.origin.push(origin);
+ browser=await chromium.launch({headless:true,...(process.env.BROWSER_CHANNEL?{channel:process.env.BROWSER_CHANNEL}:{})});
+ const senderContext=await browser.newContext({viewport:{width:1280,height:800}});
+ const receiverContext=await browser.newContext({viewport:{width:1280,height:800}});
+ const sender=await senderContext.newPage(),receiver=await receiverContext.newPage();
+ for(const p of [sender,receiver])p.on('pageerror',e=>errors.push(e.message));
+ await login(sender,'user1','user123');await login(receiver,'groupadmin','group123');
+ passed('Two independent accounts log in through browser forms');
+ const png=await sharp({create:{width:240,height:160,channels:3,background:'#227755'}}).png().toBuffer();
+ const file={name:'acceptance.png',mimeType:'image/png',buffer:png};
+ await sender.goto(origin+'/profile');
+ await sender.getByLabel('Upload a PNG, JPEG or WebP (up to 5 MB)').setInputFiles(file);
+ await sender.getByText('Avatar updated.',{exact:true}).waitFor();
+ await decoded(sender.locator('img[alt="Your avatar"]'));
+ await sender.reload();await decoded(sender.locator('img[alt="Your avatar"]'));
+ passed('Browser file input uploads avatar and it survives reload');
+ await join(sender,1);await join(receiver,1);
+ await sender.getByText('Online in this channel · 2',{exact:true}).waitFor();
+ await receiver.getByText('Online in this channel · 2',{exact:true}).waitFor();
+ passed('Two independent browser sessions appear in live roster');
+ await sender.getByLabel('Attach image',{exact:true}).setInputFiles(file);
+ await decoded(sender.locator('img[alt="Image ready to send"]'));
+ await sender.getByRole('textbox',{name:'Message',exact:true}).fill('Browser image acceptance');
+ await sender.getByRole('button',{name:'Send',exact:true}).click();
+ await receiver.getByText('Browser image acceptance',{exact:true}).waitFor();
+ await decoded(receiver.locator('img[alt="Image shared by Standard User"]'));
+ await decoded(receiver.getByRole('region',{name:'Messages',exact:true}).locator('img[alt="Standard User avatar"]'));
+ assert.equal(await db.collection('messages').countDocuments({text:'Browser image acceptance'}),1);
+ passed('Image with caption and sender avatar arrives live in second browser and saves once');
+ await receiver.reload();await decoded(receiver.locator('img[alt="Image shared by Standard User"]'));
+ passed('Receiver reload restores image history');
+ await sender.getByLabel('Attach image',{exact:true}).setInputFiles({name:'bad.txt',mimeType:'text/plain',buffer:Buffer.from('not an image')});
+ await sender.getByRole('alert').filter({hasText:'Choose a PNG, JPEG or WebP image up to 5 MB.'}).waitFor();
+ passed('Unsupported file displays a useful validation error');
+ await sender.getByLabel('Attach image',{exact:true}).setInputFiles(file);
+ await decoded(sender.locator('img[alt="Image ready to send"]'));
+ await sender.getByRole('button',{name:'Remove image',exact:true}).click();
+ await sender.locator('img[alt="Image ready to send"]').waitFor({state:'detached'});
+ await sender.getByRole('alert').filter({hasText:'Choose a PNG, JPEG or WebP image up to 5 MB.'}).waitFor({state:'detached'});
+ passed('Valid re-selection clears upload error and an unsent attachment can be removed');
+ await receiver.getByRole('textbox',{name:'Message',exact:true}).fill('Reply received in realtime');
+ await receiver.getByRole('button',{name:'Send',exact:true}).click();
+ await sender.getByText('Reply received in realtime',{exact:true}).waitFor();
+ passed('Realtime text delivery works in reverse direction');
+ await sender.setViewportSize({width:390,height:844});
+ await sender.getByRole('textbox',{name:'Message',exact:true}).fill('Mobile keyboard message');
+ await sender.getByRole('textbox',{name:'Message',exact:true}).press('Enter');
+ await receiver.getByText('Mobile keyboard message',{exact:true}).waitFor();
+ const box=await sender.getByRole('textbox',{name:'Message',exact:true}).boundingBox();
+ assert.ok(box&&box.x>=0&&box.x+box.width<=391&&box.y+box.height<=844,'mobile composer stays inside viewport');
+ assert.ok(await sender.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal page overflow');
+ await sender.screenshot({path:path.join(output,'mobile-chat.png'),fullPage:true});
+ await sender.getByRole('button',{name:'Show conversations',exact:true}).click();
+ await sender.getByRole('link',{name:'# announcements Important system and community announcements.',exact:true}).click();
+ await sender.getByRole('heading',{name:'announcements',exact:true}).waitFor();
+ await sender.getByRole('status').filter({hasText:/^Connected$/}).waitFor();
+ assert.equal(await sender.getByText('Browser image acceptance',{exact:true}).count(),0);
+ passed('390px layout fits composer, supports Enter send and switches channels without leaking history');
+ await sender.setViewportSize({width:390,height:550});
+ const shortBox=await sender.getByRole('textbox',{name:'Message',exact:true}).boundingBox();
+ assert.ok(shortBox&&shortBox.y>=0&&shortBox.y+shortBox.height<=550,'composer fits reduced height');
+ assert.ok(await sender.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'short viewport has no horizontal overflow');
+ passed('Composer remains visible at 390 × 550 reduced viewport height');
+ await receiver.screenshot({path:path.join(output,'desktop-chat.png'),fullPage:true});
+ assert.deepEqual(errors,[],'no browser runtime exceptions');
+ passed('No uncaught browser runtime exceptions');
+ console.log(JSON.stringify({passed:results.length,results},null,2));
+}finally{
+ await browser?.close();
+ if(chat)await chat.close();else if(server)await new Promise(r=>server.close(r));
+ assert.ok(db.databaseName.startsWith('yuxinchat_test_browser_'));
+ await db.dropDatabase();await client.close();
+}

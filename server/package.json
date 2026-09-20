@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "test": "node --test test/*.test.js",
-    "migrate": "node --env-file-if-exists=.env scripts/migrate-json.js"
+    "migrate": "node --env-file-if-exists=.env scripts/migrate-json.js",
+    "test:e2e": "node e2e/chat-browser.mjs"
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -20,6 +21,7 @@
     "node": ">=22.13.0"
   },
   "devDependencies": {
+    "playwright": "^1.62.1",
     "socket.io-client": "^4.8.3"
   }
 }
