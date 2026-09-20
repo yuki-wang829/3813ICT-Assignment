@@ -207,16 +207,7 @@
 
                     <td class="actions-cell">
                       <span>Administrator assignments are managed in Groups.</span>
-                      <button
-                        class="delete-button"
-                        type="button"
-                        [disabled]="
-                          user.role === 'super-admin'
-                        "
-                        (click)="deleteUser(user)"
-                      >
-                        Delete
-                      </button>
+                      <a class="secondary-button" routerLink="/requests">Review reports</a>
                     </td>
                   </tr>
                 } @empty {

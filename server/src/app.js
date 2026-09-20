@@ -42,6 +42,7 @@ export function createApp(db) {
         typeof password !== 'string' || password.length < 8 || password.length > 128)
       fail(400, 'Use a 3-30 character username, display name, valid email and an 8-128 character password.');
     if (!validAge(req.body.age)) fail(400, 'Enter your age as a whole number from 0 to 120.');
+    if (await db.collection('bannedEmails').findOne({_id:email})) fail(403, 'This email cannot be used to register.');
     const user = { age:req.body.age, id: await nextId(db, 'users'), username, usernameKey: username.toLowerCase(), displayName, email, password: hashPassword(password), role: 'user' };
     await users.insertOne(user);
     res.status(201).json(publicDocument(user));
@@ -49,7 +50,7 @@ export function createApp(db) {
 
   app.post('/api/login', async (req, res) => {
     const user = await users.findOne({ usernameKey: clean(req.body.username).toLowerCase() });
-    if (!user || !matchesPassword(req.body.password, user.password))
+    if (!user || await db.collection('bannedEmails').findOne({_id:user.email.toLowerCase()}) || !matchesPassword(req.body.password, user.password))
       return res.status(401).json({ success: false, message: 'Incorrect username or password.' });
     const token = randomBytes(32).toString('hex');
     await sessions.insertOne({ _id: tokenHash(token), userId: user.id, expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000) });
@@ -64,6 +65,7 @@ export function createApp(db) {
     const session = await sessions.findOne({ _id: req.sessionId, expiresAt: { $gt: new Date() } });
     if (!session) fail(401, 'Please sign in again.');
     req.user = await users.findOne({ id: session.userId });
+    if (req.user && await db.collection('bannedEmails').findOne({_id:req.user.email.toLowerCase()})) fail(401, 'Account access ended.');
     if (!req.user) fail(401, 'Account no longer exists.');
     next();
   });
@@ -78,6 +80,7 @@ export function createApp(db) {
     if (!group) fail(404, 'Group not found.');
     if (!eligibleAge(req.user, group)) fail(403, `This group requires a self-reported age of at least ${group.minimumAge}. Update your age in Groups.`);
     const username = req.user.username;
+    if (group.bannedUsers?.includes(username)) fail(403, 'You are permanently banned from this group.');
     if (group.members.includes(username)) fail(409, 'You are already a member of this group.');
     if (group.joinRequests.some(r => r.username === username && r.status === 'pending')) fail(409, 'Your request is already awaiting approval.');
     const request = { requestId: randomBytes(16).toString('hex'), username, status: 'pending', requestedAt: new Date().toISOString() };
@@ -114,6 +117,7 @@ export function createApp(db) {
     if (req.body.requestId && req.body.requestId !== request.requestId) fail(409, 'A newer application exists. Refresh the list.');
     const reason = clean(req.body.reason);
     if (action === 'reject' && (!reason || reason.length > 500)) fail(400, 'Enter a rejection reason of 1 to 500 characters.');
+    if (action === 'approve' && group.bannedUsers?.includes(request.username)) fail(403, 'This user is permanently banned from the group.');
     const applicant = await users.findOne({ username: request.username });
     if (!applicant) fail(404, 'The requesting account no longer exists.');
     if (action === 'approve' && !eligibleAge(applicant, group)) fail(409, 'The applicant does not meet the current group age limit.');
@@ -138,15 +142,7 @@ export function createApp(db) {
     fail(400, 'Global role changes are disabled. Manage administrators within their group.');
   });
   app.delete('/api/users/:id', async (req, res) => {
-    const user = await users.findOne({ id: Number(req.params.id) });
-    if (!user) fail(404, 'User not found.');
-    if (user.role === 'super-admin' || user.id === req.user.id) fail(400, 'The primary Super Administrator or your own account cannot be deleted.');
-    if (await groups.findOne({admins:user.username})) fail(409, 'Demote this group administrator after assigning a replacement before deleting the account.');
-    await users.deleteOne({ id: user.id });
-    await sessions.deleteMany({ userId: user.id });
-    await groups.updateMany({}, { $pull: { members: user.username, joinRequests: { username: user.username } } });
-    await channels.updateMany({}, { $pull: { members: user.username } });
-    res.json({ message: 'User deleted successfully.' });
+    fail(403, 'Submit a system-ban report for independent approval in Requests.');
   });
 
   app.get('/api/groups', async (req, res) => {
@@ -183,18 +179,15 @@ export function createApp(db) {
     if (typeof username !== 'string' || !['add', 'remove'].includes(action)) fail(400, 'Invalid member action.');
     const existing = await groups.findOne({id});
     if (!existing) fail(404, 'Group not found.');
-    if (action === 'remove' && existing.admins.includes(username)) {
-      fail(409, 'Demote this administrator before removing membership; each group must retain an administrator.');
-    }
+    if (action === 'remove') fail(403, 'Submit a group-ban report for independent approval in Requests.');
     if (action === 'add') {
       const user = await users.findOne({ username });
       if (!user) fail(400, 'User does not exist.');
-      if (!eligibleAge(user, existing)) fail(403, 'The user does not meet the group age limit.');
+      if ((existing.bannedUsers?.includes(user.username) || !eligibleAge(user, existing))) fail(403, 'The user does not meet the group age limit.');
       if (user.role === 'user') fail(403, 'Standard Users must request to join. Approve their request instead.');
     }
-    const group = await groups.findOneAndUpdate({ id }, action === 'add' ? { $addToSet: { members: username } } : { $pull: { members: username } }, { returnDocument: 'after' });
+    const group = await groups.findOneAndUpdate({ id }, { $addToSet: { members: username } }, { returnDocument: 'after' });
     if (!group) fail(404, 'Group not found.');
-    if (action === 'remove') await channels.updateMany({ groupId: id }, { $pull: { members: username } });
     res.json(publicDocument(group));
   });
   app.delete('/api/groups/:id', (req, res) => fail(403, 'Submit a group deletion request instead.'));
@@ -206,7 +199,7 @@ export function createApp(db) {
     const rows = await channels.find().sort({id:1}).toArray();
     res.json(rows.map(channel => {
       const parent = parents.get(channel.groupId);
-      const members = parent?.members.filter(name => ages.has(name) && eligibleAge(ages.get(name),parent)) ?? [];
+      const members = parent?.members.filter(name => !parent.bannedUsers?.includes(name) && ages.has(name) && eligibleAge(ages.get(name),parent)) ?? [];
       return {...publicDocument(channel),members};
     }));
   });

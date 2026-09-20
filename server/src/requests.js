@@ -1,10 +1,11 @@
+import { isBan, proposeBan, approveBan } from './moderation.js';
 import { ObjectId } from 'mongodb';
 import { nextId } from './database.js';
 import { eligibleAge } from './age-rules.js';
 
 const clean = value => typeof value === 'string' ? value.trim() : '';
 const fail = (status, message) => { throw Object.assign(new Error(message), {status}); };
-const view = ({_id, activeKey, ...row}) => ({id:_id.toHexString(), ...row});
+const view = ({_id, activeKey, targetEmail, ...row}) => ({id:_id.toHexString(), ...row});
 
 /** Authenticated request workflows, mounted before legacy management authorization. */
 export function mountRequests(app, db) {
@@ -13,8 +14,8 @@ export function mountRequests(app, db) {
 
   /** Evaluate current resource authority, never a stored browser role or old reviewer list. */
   async function canReview(user, row) {
-    if (row.requester === user.username) return false;
-    if (row.type !== 'channel-create') return user.role === 'super-admin';
+    if (row.requester === user.username || (isBan(row.type) && row.details.name === user.username)) return false;
+    if (!['channel-create','group-ban'].includes(row.type)) return user.role === 'super-admin';
     return !!await groups.findOne({id:row.groupId, admins:user.username});
   }
 
@@ -25,9 +26,9 @@ export function mountRequests(app, db) {
     let filter = {requester:req.user.username};
     if (req.query.scope === 'review') {
       const assigned = await groups.find({admins:req.user.username}, {projection:{id:1}}).toArray();
-      const permitted = [{type:'channel-create', groupId:{$in:assigned.map(g => g.id)}}];
-      if (req.user.role === 'super-admin') permitted.push({type:{$in:['group-create','group-delete']}});
-      filter = {requester:{$ne:req.user.username}, status:{$in:['pending','processing']}, $or:permitted};
+      const permitted = [{type:{$in:['channel-create','group-ban']}, groupId:{$in:assigned.map(g => g.id)}}];
+      if (req.user.role === 'super-admin') permitted.push({type:{$in:['group-create','group-delete','system-ban']}});
+      filter = {requester:{$ne:req.user.username}, $nor:[{type:{$in:['group-ban','system-ban']},'details.name':req.user.username}], status:{$in:['pending','processing']}, $or:permitted};
     }
     if (before) filter._id = {$lt:new ObjectId(before)};
     const rows = await requests.find(filter).sort({_id:-1}).limit(31).toArray();
@@ -36,6 +37,7 @@ export function mountRequests(app, db) {
 
   app.post('/api/requests', async (req, res) => {
     const {type} = req.body;
+    if (isBan(type)) { const row=await proposeBan(db,req.user,req.body); await requests.insertOne(row); return res.status(201).json(view(row)); }
     if (!['group-create','group-delete','channel-create'].includes(type)) fail(400, 'Invalid request type.');
     let group;
     const groupId = req.body.groupId;
@@ -87,6 +89,7 @@ export function mountRequests(app, db) {
       row = await requests.findOneAndUpdate({_id:row._id,status:'pending'}, {$set:{status:'rejected',reason,reviewedBy:req.user.username,reviewedAt:new Date()},$unset:{activeKey:''}}, {returnDocument:'after'});
       return res.json(view(row));
     }
+    if (isBan(row.type)) return res.json(view(await approveBan(db,row,req.user)));
     const parent = row.groupId && await groups.findOne({id:row.groupId});
     if (row.status === 'pending') {
       const requester = await users.findOne({username:row.requester});

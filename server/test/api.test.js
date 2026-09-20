@@ -72,7 +72,9 @@ test('channel requires existing parent; membership requires parent membership; r
  await request(`/groups/${g.id}/requests/user1`,'PUT',{action:'approve'},admin);
  assert.equal((await request(`/channels/${c.id}/members`,'PUT',{username:'user1',action:'add'},admin)).status,403);
  assert.ok((await request('/channels','GET',undefined,member)).body.find(x=>x.id===c.id).members.includes('user1'));
- await request(`/groups/${g.id}/members`,'PUT',{username:'user1',action:'remove'},admin);
+ assert.equal((await request(`/groups/${g.id}/members`,'PUT',{username:'user1',action:'remove'},admin)).status,403);
+ await db.collection('groups').updateOne({id:g.id},{$pull:{members:'user1'}});
+ await db.collection('channels').updateMany({groupId:g.id},{$pull:{members:'user1'}});
  assert.ok(!(await request('/channels','GET',undefined,admin)).body.find(x=>x.id===c.id).members.includes('user1'));
  assert.equal((await request(`/groups/${g.id}`,'DELETE',undefined,admin)).status,403);
 });
@@ -158,18 +160,20 @@ test('migration is repeatable without overwriting existing data and hashes fixtu
  assert.ok((await db.collection('users').findOne({username:'yuxin'})).password.startsWith('scrypt:'));
 });
 
-test('deleting users cleans memberships, requests and sessions; IDs are not reused', async () => {
+test('approved system bans remove memberships and sessions, retain history and never reuse IDs', async () => {
  const data={age:25,username:'deleteme',displayName:'Delete Me',email:'delete@example.com',password:'TestPass123'};
  const user=(await request('/register','POST',data)).body;
  const token=(await request('/login','POST',data)).body.token;
  const group=await fixtureGroup({name:'Delete cascade',description:'test'});
  await request(`/groups/${group.id}/requests`,'POST',{},token);
  await request(`/groups/${group.id}/requests/deleteme`,'PUT',{action:'approve'},admin);
- assert.equal((await request(`/users/${user.id}`,'DELETE',undefined,admin)).status,200);
+ assert.equal((await request(`/users/${user.id}`,'DELETE',undefined,admin)).status,403);
+ const report=(await request('/requests','POST',{type:'system-ban',target:'deleteme',reason:'Reported conduct'},groupAdmin)).body;
+ assert.equal((await request(`/requests/${report.id}`,'PUT',{action:'approve'},admin)).status,200);
  assert.equal((await request('/me','GET',undefined,token)).status,401);
  const saved=await db.collection('groups').findOne({id:group.id});
- assert.ok(!saved.members.includes('deleteme')); assert.equal(saved.joinRequests.length,0);
- const replacement=(await request('/register','POST',{...data,username:'replacement'})).body;
+ assert.ok(!saved.members.includes('deleteme')); assert.equal(saved.joinRequests.length,1);
+ const replacement=(await request('/register','POST',{...data,username:'replacement',email:'replacement@example.com'})).body;
  assert.ok(replacement.id>user.id);
 });
 
@@ -179,7 +183,7 @@ test('a second Super Admin is rejected and protection does not depend on usernam
  await assert.rejects(db.collection('users').updateOne({id:2}, {$set:{role:'super-admin'}}), {code:11000});
  await db.collection('users').updateOne({id:1}, {$set:{username:'renamed-admin'}});
  try {
-  assert.equal((await request('/users/1', 'DELETE', undefined, admin)).status,400);
+  assert.equal((await request('/users/1', 'DELETE', undefined, admin)).status,403);
   assert.equal((await request('/users/1/role', 'PUT', {role:'user'}, admin)).status,400);
   assert.equal(await db.collection('users').countDocuments({role:'super-admin'}),1);
  } finally {
@@ -216,8 +220,8 @@ test('group administrators promote locally, transfer control and preserve the la
  assert.equal((await request('/groups/1/admins','PUT',{username:'user1',action:'promote'},groupAdmin)).status,200);
  assert.equal((await request('/groups/1/requests/unknown','PUT',{action:'approve'},memberToken)).status,404);
  assert.equal((await request('/channels','POST',{groupId:2,name:'no-authority',description:'test'},memberToken)).status,403);
- assert.equal((await request('/users/3','DELETE',undefined,admin)).status,409);
- assert.equal((await request('/groups/1/members','PUT',{username:'user1',action:'remove'},groupAdmin)).status,409);
+ assert.equal((await request('/users/3','DELETE',undefined,admin)).status,403);
+ assert.equal((await request('/groups/1/members','PUT',{username:'user1',action:'remove'},groupAdmin)).status,403);
  assert.equal((await request('/groups/1/admins','PUT',{username:'groupadmin',action:'demote'},groupAdmin)).status,200);
  assert.equal((await request('/channels','POST',{groupId:1,name:'revoked-admin',description:'test'},groupAdmin)).status,403);
  assert.equal((await request('/groups/1/admins','PUT',{username:'user1',action:'demote'},memberToken)).status,409);

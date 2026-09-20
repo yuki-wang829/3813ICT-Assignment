@@ -15,6 +15,7 @@ export async function attachChat(server, db) {
     if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) reject('UNAUTHORIZED', 'Please sign in again.');
     const session = await db.collection('sessions').findOne({ _id: createHash('sha256').update(token).digest('hex'), expiresAt: { $gt: new Date() } });
     const user = session && await db.collection('users').findOne({ id: session.userId });
+    if (user && await db.collection('bannedEmails').findOne({_id:user.email.toLowerCase()})) reject('UNAUTHORIZED', 'Account access ended.');
     if (!user) reject('UNAUTHORIZED', 'Please sign in again.');
     return user;
   }
@@ -23,7 +24,7 @@ export async function attachChat(server, db) {
     const user = await identity(socket);
     const channel = await db.collection('channels').findOne({ id: channelId });
     const group = channel && await db.collection('groups').findOne({ id: channel.groupId, members: user.username });
-    if (!group || !eligibleAge(user, group)) reject('FORBIDDEN', 'You must belong to the parent group and meet its minimum age.');
+    if (!group || group.bannedUsers?.includes(user.username) || !eligibleAge(user, group)) reject('FORBIDDEN', 'You must belong to the parent group and meet its minimum age.');
     return { user, channel, group };
   }
   // Check recipients against live database state, not stale room membership.

@@ -6,7 +6,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { SessionUser } from '../../core/auth';
 
-type RequestType = 'group-create' | 'group-delete' | 'channel-create';
+type RequestType = 'group-create' | 'group-delete' | 'channel-create' | 'group-ban' | 'system-ban';
 interface Group { id:number; name:string; members:string[]; admins:string[]; }
 export interface WorkflowRequest {
   id:string; type:RequestType; requester:string; groupName?:string;
@@ -31,11 +31,11 @@ export class Requests {
   error = signal('');
   success = signal('');
   reasons:Record<string,string> = {};
-  form = {type:'group-create' as RequestType,groupId:0,name:'',description:'',minimumAge:0,themeColor:'#315da8',reason:''};
+  form = {type:'group-create' as RequestType,groupId:0,name:'',description:'',minimumAge:0,themeColor:'#315da8',reason:'',target:''};
 
   constructor() {
     const type = this.route.snapshot.queryParamMap.get('type');
-    if (['group-create','group-delete','channel-create'].includes(type ?? '')) this.form.type = type as RequestType;
+    if (['group-create','group-delete','channel-create','group-ban','system-ban'].includes(type ?? '')) this.form.type = type as RequestType;
     this.form.groupId = Number(this.route.snapshot.queryParamMap.get('groupId')) || 0;
     this.refresh();
   }
@@ -46,7 +46,7 @@ export class Requests {
     this.loading.set(true); this.error.set('');
     forkJoin({user:this.http.get<SessionUser>(`${this.api}/me`),groups:this.http.get<Group[]>(`${this.api}/groups`),
       mine:this.http.get<Page>(`${this.api}/requests?scope=mine`),review:this.http.get<Page>(`${this.api}/requests?scope=review`)}).subscribe({
-      next:r => {if (r.user.role === 'super-admin' && this.form.type !== 'channel-create') this.form.type='channel-create';this.user.set(r.user);this.groups.set(r.groups);this.mine.set(r.mine.items);this.review.set(r.review.items);
+      next:r => {if (r.user.role === 'super-admin' && !['channel-create','group-ban'].includes(this.form.type)) this.form.type='channel-create';this.user.set(r.user);this.groups.set(r.groups);this.mine.set(r.mine.items);this.review.set(r.review.items);
         this.cursors.set({mine:r.mine.nextCursor,review:r.review.nextCursor});this.loading.set(false);},
       error:e => {this.error.set(e.error?.message || 'Unable to load requests. Please retry.');this.loading.set(false);}
     });
@@ -93,6 +93,6 @@ export class Requests {
   }
 
   label(type:RequestType):string {
-    return {'group-create':'Create group','group-delete':'Delete group','channel-create':'Create channel'}[type];
+    return {'group-create':'Create group','group-delete':'Delete group','channel-create':'Create channel','group-ban':'Report for group ban','system-ban':'Report for system ban'}[type];
   }
 }

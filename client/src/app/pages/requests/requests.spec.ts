@@ -43,4 +43,13 @@ describe('Resource requests',()=>{
   http.expectOne(`${api}/requests?scope=mine&before=cursor`).flush({items:[row,{...row,id:'older'}],nextCursor:null});
   expect(page.mine().map(r=>r.id)).toEqual(['123','older']);
  });
+ it('submits a report without choosing an outcome and keeps failed report details',()=>{
+  page.form.type='system-ban';page.form.target='reported';page.form.reason='Repeated abuse';page.submit();
+  const req=http.expectOne(`${api}/requests`);
+  expect(req.request.body.type).toBe('system-ban');expect(req.request.body.target).toBe('reported');
+  expect(req.request.body.status).toBeUndefined();
+  req.flush({message:'Cannot report this account'},{status:403,statusText:'Forbidden'});
+  expect(page.form.reason).toBe('Repeated abuse');expect(page.form.target).toBe('reported');
+ });
+
 });

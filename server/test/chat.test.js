@@ -95,3 +95,25 @@ test('group membership grants every channel; raising the age limit revokes activ
  await db.collection('users').updateOne({username:'user1'},{$unset:{age:''}});
  assert.equal((await emit(user,'channel:join',{channelId:901})).code,'FORBIDDEN');
 });
+
+
+test('approved group and system reports revoke existing sockets and deny subsequent history',async()=>{
+ token=await login('user1','user123');b=await connect(token);
+ await db.collection('users').updateOne({username:'user1'},{$set:{age:25}});
+ await db.collection('groups').updateOne({id:1},{$addToSet:{members:'user1'},$set:{admins:['groupadmin'],minimumAge:0}});
+ const rootToken=await login('yuxin','yuxin666'), managerToken=await login('groupadmin','group123');
+ async function api(path,method,body,t) {
+  const result=await fetch(url+'/api'+path,{method,headers:{'Content-Type':'application/json',Authorization:`Bearer ${t}`},body:JSON.stringify(body)});
+  assert.equal(result.ok,true);return result.json();
+ }
+ assert.equal((await emit(b,'channel:join',{channelId:1})).ok,true);
+ const report=await api('/requests','POST',{type:'group-ban',groupId:1,target:'user1',reason:'Repeated abuse'},rootToken);
+ const revoked=once(b,'access:revoked');
+ await api('/requests/'+report.id,'PUT',{action:'approve'},managerToken);
+ await revoked;
+ assert.equal((await emit(b,'channel:history',{channelId:1})).code,'FORBIDDEN');
+ const system=await api('/requests','POST',{type:'system-ban',target:'user1',reason:'System abuse'},managerToken);
+ await api('/requests/'+system.id,'PUT',{action:'approve'},rootToken);
+ assert.equal((await emit(b,'channel:history',{channelId:1})).code,'UNAUTHORIZED');
+ await assert.rejects(connect(token),/sign in/);
+});

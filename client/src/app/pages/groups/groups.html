@@ -422,19 +422,7 @@
                         canManageMembers(group)
                       ) {
 
-                        <button
-                          class="remove-member-button"
-                          [disabled]="group.admins?.includes(username)"
-                          type="button"
-                          (click)="
-                            removeMember(
-                              group,
-                              username
-                            )
-                          "
-                        >
-                          Remove
-                        </button>
+                        <a class="danger-button" routerLink="/requests" [queryParams]="{type:'group-ban',groupId:group.id}">Report member</a>
 
                       }
 

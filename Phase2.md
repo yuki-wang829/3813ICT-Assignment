@@ -167,3 +167,12 @@ so this is not an independent permanent audit log. Pagination and retention limi
 Verification: 34 backend tests, 28 frontend tests and production build passed. Added checks cover
 required rejection reasons, preserved history, privacy, stale review IDs and latest-request display.
 No new browser walkthrough is claimed for this milestone.
+
+
+## Moderation milestone — 20 September 2026
+
+[Reports and permanent bans](docs/Phase2-Moderation.md) documents group/system reports, independent
+approval, administrator protection, permanent email bans and recoverable cleanup. It supersedes
+earlier direct user deletion and member-removal API rows. These legacy operations now return 403.
+Latest validation: 39 backend tests, 29 frontend tests and production build passed. A dedicated
+filterable audit-log page and other final rubric items remain outstanding.
