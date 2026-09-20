@@ -60,7 +60,7 @@
     </footer>
   </aside>
   <main class="conversation-pane">
-    <header class="chat-heading">
+    <header class="chat-heading" [style.border-top]="'4px solid ' + (chat.channel()?.themeColor || '#315da8')">
       <button
         class="mobile-back"
         type="button"
@@ -77,6 +77,9 @@
         chat.status()
       }}</span>
     </header>
+    <details class="online-panel"><summary>Online in this channel · {{chat.online().length}}</summary>
+      <ul>@for(member of chat.online();track member.id){<li><app-media-image [id]="member.avatarId" [avatar]="true" [alt]="member.displayName+' avatar'" [fallback]="member.displayName.charAt(0)"></app-media-image><span>{{member.displayName}} @if(member.id===user()?.id){(You)} @if(member.isGroupAdmin){<strong class="admin-badge">Group admin</strong>}</span></li>} @empty {<li>{{chat.ready()?'No members online.':'Connect to see online members.'}}</li>}</ul>
+    </details>
     @if (chat.error()) {
       <p class="message error-message" role="alert">
         {{ chat.error() }} <a routerLink="/login">Sign in</a>
@@ -113,6 +116,7 @@
             <strong class="sender">{{
               message.senderId === user()?.id ? 'You' : message.displayName
             }}</strong>
+            @if(message.isGroupAdmin){<span class="admin-badge">Group admin</span>}
             @if(message.imageId){<app-media-image [id]="message.imageId" [alt]="'Image shared by ' + message.displayName" (loaded)="imageLoaded()"></app-media-image>}
             @if(message.text){<p>{{ message.text }}</p>}
             <time

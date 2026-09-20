@@ -246,7 +246,7 @@
             track group.id
           ) {
 
-            <article class="group-card">
+            <article class="group-card" [style.border-top]="'4px solid ' + (group.themeColor || '#315da8')">
 
               <div class="group-card-header">
 
@@ -323,6 +323,18 @@
                     </p>
                   }
                 </details>
+              }
+              @if(isAssignedAdmin(group)) {
+                <button class="secondary-button" type="button" (click)="editGroup(group)">Edit group details</button>
+                @if(editors[group.id]; as edit) {
+                  <form #groupDetails="ngForm" (ngSubmit)="saveDetails(group)" class="details-editor">
+                    <div class="form-group"><label [for]="'group-name-'+group.id">Group name</label><input [id]="'group-name-'+group.id" name="name" [(ngModel)]="edit.name" required maxlength="80"></div>
+                    <div class="form-group"><label [for]="'group-description-'+group.id">Description</label><textarea [id]="'group-description-'+group.id" name="description" [(ngModel)]="edit.description" required maxlength="500"></textarea></div>
+                    <div class="form-group"><label [for]="'group-colour-'+group.id">Group and channel colour</label><input [id]="'group-colour-'+group.id" type="color" name="colour" [(ngModel)]="edit.themeColor" required></div>
+                    <button class="primary-button" [disabled]="groupDetails.invalid || pendingGroups.has(group.id)">Save details</button>
+                    <button class="secondary-button" type="button" [disabled]="pendingGroups.has(group.id)" (click)="editors[group.id]=undefined">Cancel</button>
+                  </form>
+                }
               }
               <p>Minimum age: {{group.minimumAge || 0}}</p>
               @if (isAssignedAdmin(group)) {

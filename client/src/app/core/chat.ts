@@ -1,7 +1,10 @@
 import { Injectable, OnDestroy, signal } from '@angular/core';
 import { io, Socket } from 'socket.io-client';
 
+export interface OnlineMember {id:number;username:string;displayName:string;avatarId?:string|null;isGroupAdmin:boolean;}
+interface ChatChannel {id:number;name:string;groupName:string;themeColor?:string;}
 export interface ChatMessage {
+  isGroupAdmin?:boolean;
   imageId?:string|null;
   avatarId?:string|null;
   id: string;
@@ -18,17 +21,19 @@ interface Reply {
   message?: ChatMessage | string;
   messages?: ChatMessage[];
   before?: string | null;
-  channel?: { id: number; name: string; groupName: string };
+  channel?:ChatChannel;
+  members?:OnlineMember[];
 }
 
 @Injectable()
 export class ChatService implements OnDestroy {
+  readonly online=signal<OnlineMember[]>([]);
   readonly messages = signal<ChatMessage[]>([]);
   readonly status = signal('Connecting…');
   readonly ready = signal(false);
   readonly error = signal('');
   readonly notice = signal('');
-  readonly channel = signal<{ id: number; name: string; groupName: string } | null>(null);
+  readonly channel = signal<ChatChannel | null>(null);
   readonly before = signal<string | null>(null);
   readonly loading = signal(false);
   readonly sending = signal(false);
@@ -50,6 +55,7 @@ export class ChatService implements OnDestroy {
     this.channelId = channelId;
     const generation = ++this.generation;
     this.messages.set([]);
+    this.online.set([]);
     this.channel.set(null);
     this.before.set(null);
     this.retry = undefined;
@@ -76,6 +82,7 @@ export class ChatService implements OnDestroy {
         this.messages.set(recent);
         this.merge(result.messages ?? []);
         this.channel.set(result.channel!);
+        this.online.set(result.members??[]);
         this.before.set(result.before ?? null);
         this.ready.set(true);
         this.status.set('Connected');
@@ -87,7 +94,9 @@ export class ChatService implements OnDestroy {
         }
       }
     });
+    socket.on('presence:roster',(event:{channelId:number;members:OnlineMember[];channel?:ChatChannel})=>{if(event.channelId!==this.channelId)return;this.online.set(event.members);if(event.channel)this.channel.set(event.channel);});
     socket.on('disconnect', () => {
+      this.online.set([]);
       this.ready.set(false);
       this.status.set('Disconnected — reconnecting…');
     });
@@ -110,6 +119,7 @@ export class ChatService implements OnDestroy {
       socket.disconnect();
       this.ready.set(false);
       this.messages.set([]);
+    this.online.set([]);
       this.channel.set(null);
       this.before.set(null);
       this.status.set('Access ended');

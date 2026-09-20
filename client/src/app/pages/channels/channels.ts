@@ -34,6 +34,7 @@ interface ChatUser {
 }
 
 interface ChatGroup {
+  themeColor?:string;
   minimumAge?: number;
   admins: string[];
   id: number;
@@ -72,6 +73,17 @@ export class Channels implements OnInit {
     description: '',
     groupId: 0,
   };
+
+  editors:Record<number,{name:string;description:string}|undefined>={};
+  saving=new Set<number>();
+  canEdit(group:ChatGroup):boolean{return group.admins.includes(this.currentUser?.username??'');}
+  editChannel(channel:ChatChannel):void{this.editors[channel.id]={name:channel.name,description:channel.description};}
+  saveDetails(channel:ChatChannel):void{
+    const group=this.groups.find(g=>g.id===channel.groupId),draft=this.editors[channel.id];
+    if(!group||!this.canEdit(group)||!draft||this.saving.has(channel.id))return;
+    this.saving.add(channel.id);this.errorMessage='';
+    this.http.put<ChatChannel>(`http://localhost:3000/api/channels/${channel.id}/details`,draft).subscribe({next:updated=>{this.channels=this.channels.map(c=>c.id===updated.id?{...c,name:updated.name,description:updated.description}:c);this.saving.delete(channel.id);delete this.editors[channel.id];this.successMessage='Channel details saved.';this.cdr.markForCheck();},error:e=>{this.saving.delete(channel.id);this.errorMessage=e.error?.message||'Unable to save channel.';this.cdr.markForCheck();}});
+  }
 
   selectedUsers:
     Record<number, string> = {};

@@ -35,6 +35,7 @@ interface ChatUser {
 interface JoinRequest { requestId?: string; reason?: string; username: string; status: 'pending' | 'approved' | 'rejected'; requestedAt: string; reviewedBy?: string; reviewedAt?: string; }
 
 interface ChatGroup {
+  themeColor?:string;
   minimumAge?: number;
   admins: string[];
   id: number;
@@ -98,6 +99,14 @@ export class Groups implements OnInit {
     this.loadUsers();
     this.loadGroups();
     this.http.get<typeof this.channels>('http://localhost:3000/api/channels').subscribe({ next: channels => { this.channels = channels; this.cdr.markForCheck(); }, error: () => { this.errorMessage = 'Unable to load channels.'; this.cdr.markForCheck(); } });
+  }
+
+  editors:Record<number,{name:string;description:string;themeColor:string}|undefined>={};
+  editGroup(group:ChatGroup):void {this.editors[group.id]={name:group.name,description:group.description,themeColor:group.themeColor??'#315da8'};}
+  saveDetails(group:ChatGroup):void {
+    const draft=this.editors[group.id];if(!draft||!this.isAssignedAdmin(group)||this.pendingGroups.has(group.id))return;
+    this.clearMessages();this.pendingGroups.add(group.id);
+    this.http.put<ChatGroup>(`${this.groupsApiUrl}/${group.id}/details`,draft).subscribe({next:updated=>{this.groups=this.groups.map(g=>g.id===updated.id?updated:g);delete this.editors[group.id];this.pendingGroups.delete(group.id);this.successMessage='Group details saved. Child channels inherit the group colour.';this.cdr.markForCheck();},error:e=>{this.pendingGroups.delete(group.id);this.errorMessage=e.error?.message||'Unable to save group.';this.cdr.markForCheck();}});
   }
 
   /** Self-reported age is private; a reduction may remove ineligible memberships. */

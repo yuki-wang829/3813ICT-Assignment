@@ -54,4 +54,13 @@ describe('ChatService', () => {
   expect(mock.ack.mock.calls.at(-1)![1].clientId).not.toBe(first.clientId);
  });
 
+ it('applies current-channel roster and theme updates, ignores other channels and clears on disconnect',async()=>{
+  await join();
+  const members=[{id:1,username:'user',displayName:'User',isGroupAdmin:true}];
+  mock.handlers['presence:roster']({channelId:1,members,channel:{id:1,name:'edited',groupName:'Group',themeColor:'#118866'}});
+  expect(service.online()).toEqual(members);expect(service.channel()?.themeColor).toBe('#118866');
+  mock.handlers['presence:roster']({channelId:2,members:[]});expect(service.online()).toEqual(members);
+  mock.handlers['disconnect']();expect(service.online()).toEqual([]);
+ });
+
 });

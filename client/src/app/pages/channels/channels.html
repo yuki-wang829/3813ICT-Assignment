@@ -165,7 +165,7 @@
 
           @for (group of groups; track group.id) {
 
-            <section class="group-channel-card">
+            <section class="group-channel-card" [style.border-top]="'4px solid ' + (group.themeColor || '#315da8')">
 
               <div class="group-card-heading">
 
@@ -240,6 +240,17 @@
 
                     </div>
 
+                    @if(canEdit(group)) {
+                      <button class="secondary-button" type="button" (click)="editChannel(channel)">Edit channel</button>
+                      @if(editors[channel.id]; as edit) {
+                        <form #channelDetails="ngForm" (ngSubmit)="saveDetails(channel)" class="details-editor">
+                          <div class="form-group"><label [for]="'channel-name-'+channel.id">Channel name</label><input [id]="'channel-name-'+channel.id" name="name" [(ngModel)]="edit.name" required maxlength="80"></div>
+                          <div class="form-group"><label [for]="'channel-description-'+channel.id">Description</label><textarea [id]="'channel-description-'+channel.id" name="description" [(ngModel)]="edit.description" required maxlength="500"></textarea></div>
+                          <button class="primary-button" [disabled]="channelDetails.invalid || saving.has(channel.id)">Save channel</button>
+                          <button class="secondary-button" type="button" [disabled]="saving.has(channel.id)" (click)="editors[channel.id]=undefined">Cancel</button>
+                        </form>
+                      }
+                    }
                     <div class="channel-actions">
                     @if (canOpenChat(group)) {
                       <a class="primary-button" [routerLink]="['/chat', channel.id]">Open chat</a>

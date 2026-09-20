@@ -1,6 +1,7 @@
 import {auditWrites,mountAudit} from './audit.js';
 import {mountProfile,ownProfile,directoryUser,reserveUsername} from './profile.js';
 import {mountMedia} from './media.js';
+import {mountGroupDetails} from './group-details.js';
 import express from 'express';
 import cors from 'cors';
 import { createHash, randomBytes } from 'node:crypto';
@@ -80,6 +81,7 @@ export function createApp(db) {
   app.get('/api/me', (req, res) => res.json(ownProfile(req.user)));
   app.post('/api/logout', async (req, res) => { await sessions.deleteOne({ _id: req.sessionId }); res.sendStatus(204); });
 
+  mountGroupDetails(app, db);
   mountMedia(app, db);
   mountProfile(app, db);
   mountAudit(app, db);
@@ -211,7 +213,7 @@ export function createApp(db) {
     res.json(rows.map(channel => {
       const parent = parents.get(channel.groupId);
       const members = parent?.members.filter(name => !parent.bannedUsers?.includes(name) && ages.has(name) && eligibleAge(ages.get(name),parent)) ?? [];
-      return {...publicDocument(channel),members};
+      return {...publicDocument(channel),members,themeColor:parent?.themeColor??'#315da8'};
     }));
   });
   app.post('/api/channels', (req, res) => fail(403, 'Submit a channel proposal instead.'));

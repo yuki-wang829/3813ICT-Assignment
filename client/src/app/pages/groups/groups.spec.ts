@@ -98,4 +98,14 @@ describe('Group membership approval', () => {
     expect(component.myRequest(item)?.status).toBe('pending');
   });
 
+  it('edits group details through the assigned administrator endpoint and retains draft on conflict',()=>{
+    const item={...group(),admins:['applicant']};component.groups=[item];component.editGroup(item);
+    component.editors[item.id]!.name='Renamed';component.saveDetails(item);component.saveDetails(item);
+    const request=http.expectOne('http://localhost:3000/api/groups/91/details');expect(request.request.body.name).toBe('Renamed');
+    request.flush({message:'Name already used'},{status:409,statusText:'Conflict'});
+    expect(component.editors[item.id]!.name).toBe('Renamed');expect(component.pendingGroups.size).toBe(0);
+    component.saveDetails(item);http.expectOne('http://localhost:3000/api/groups/91/details').flush({...item,name:'Renamed',themeColor:'#315da8'});
+    expect(component.groups[0].name).toBe('Renamed');expect(component.editors[item.id]).toBeUndefined();
+  });
+
 });

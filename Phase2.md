@@ -204,3 +204,12 @@ binary persistence, validated Socket.IO image messages and avatar display. Lates
 48 backend tests, 36 frontend tests and production build passed, with a desktop browser display check
 using images uploaded through the real API. Native browser upload E2E remains unverified. Group themes,
 online roster and the remaining final audit/demonstration work are still pending.
+
+
+## Group details and online presence — 20 September 2026
+
+[Group details, themes and presence](docs/Phase2-Group-Details-and-Presence.md) adds assigned-admin
+editing, parent-derived channel colours and an account-deduplicated live online roster with
+administrator badges. This supersedes the outstanding theme/roster items in earlier milestones.
+50 backend tests, 38 frontend tests and a production build passed. Dedicated browser walkthrough,
+final rubric reconciliation and demonstration evidence remain outstanding.

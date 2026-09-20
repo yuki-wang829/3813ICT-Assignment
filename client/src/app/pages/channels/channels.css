@@ -1,1 +1,3 @@
 /* Shared theme and layout: src/styles/theme.css, workspace.css and auth.css. */
+
+.details-editor{display:grid;gap:12px;margin:16px 0;padding:16px;border:1px solid var(--border);border-radius:12px}.details-editor textarea{min-height:80px}
