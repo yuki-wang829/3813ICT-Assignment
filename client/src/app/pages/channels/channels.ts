@@ -33,6 +33,7 @@ interface ChatUser {
 }
 
 interface ChatGroup {
+  admins: string[];
   id: number;
   name: string;
   description: string;
@@ -682,27 +683,16 @@ export class Channels implements OnInit {
   }
 
   isGroupAdmin(): boolean {
-
-    return (
-      this.currentUser?.role ===
-      'group-admin'
-    );
+    return this.groups.some(group => group.admins?.includes(this.currentUser?.username ?? ''));
   }
 
   isStandardUser(): boolean {
-
-    return (
-      this.currentUser?.role ===
-      'user'
-    );
+    return !this.isSuperAdmin() && !this.isGroupAdmin();
   }
 
   canManageChannels(groupId?: number): boolean {
-
-    return (
-      this.isSuperAdmin() ||
-      (this.isGroupAdmin() && (groupId === undefined || !!this.groups.find(g => g.id === groupId)?.members.includes(this.currentUser!.username)))
-    );
+    return this.isSuperAdmin() || (groupId === undefined ? this.isGroupAdmin() :
+      !!this.groups.find(g => g.id === groupId)?.admins?.includes(this.currentUser?.username ?? ''));
   }
 
   getAvailableUsers(

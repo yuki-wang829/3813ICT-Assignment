@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { connectDatabase } from '../src/database.js';
 import { migrateJson } from '../src/migration.js';
 import { createApp } from '../src/app.js';
+import { ensureGroupAdmins } from '../src/group-admins.js';
 let server, client, db, port, admin, member, groupAdmin;
 const directory = fileURLToPath(new URL('../data', import.meta.url));
 async function start() {
@@ -105,6 +106,7 @@ test('request stays pending and private until an authorized administrator approv
 test('rejection does not add membership, supports resubmission and related Group Admin approval', async () => {
  const g = (await request('/groups','POST',{name:'Rejection workflow',description:'test'},admin)).body;
  await request(`/groups/${g.id}/members`,'PUT',{username:'groupadmin',action:'add'},admin);
+ assert.equal((await request(`/groups/${g.id}/admins`,'PUT',{username:'groupadmin',action:'promote'},admin)).status,200);
  await request(`/groups/${g.id}/requests`,'POST',{},member);
  const rejected = await request(`/groups/${g.id}/requests/user1`,'PUT',{action:'reject'},groupAdmin);
  assert.equal(rejected.status,200); assert.ok(!rejected.body.members.includes('user1'));
@@ -203,4 +205,47 @@ test('migration rejects zero or multiple Super Admins before importing data', as
   await target.dropDatabase();
   await rm(folder, {recursive:true, force:true});
  }
+});
+
+// Group authority comes from its assignments, not a global account role.
+test('group administrators promote locally, transfer control and preserve the last administrator', async () => {
+ const memberToken = (await request('/login','POST',{username:'user1',password:'user123'})).body.token;
+ assert.equal((await request('/groups/1/admins','PUT',{username:'user1',action:'promote'},memberToken)).status,403);
+ assert.equal((await request('/groups/1/admins','PUT',{username:'groupadmin',action:'demote'},groupAdmin)).status,409);
+ assert.equal((await request('/groups/1/admins','PUT',{username:'ghost',action:'promote'},groupAdmin)).status,400);
+ assert.equal((await request('/groups/1/admins','PUT',{username:'user1',action:'promote'},groupAdmin)).status,200);
+ assert.equal((await request('/channels','POST',{groupId:1,name:'local-authority',description:'test'},memberToken)).status,201);
+ assert.equal((await request('/channels','POST',{groupId:2,name:'no-authority',description:'test'},memberToken)).status,403);
+ assert.equal((await request('/users/3','DELETE',undefined,admin)).status,409);
+ assert.equal((await request('/groups/1/members','PUT',{username:'user1',action:'remove'},groupAdmin)).status,409);
+ assert.equal((await request('/groups/1/admins','PUT',{username:'groupadmin',action:'demote'},groupAdmin)).status,200);
+ assert.equal((await request('/channels','POST',{groupId:1,name:'revoked-admin',description:'test'},groupAdmin)).status,403);
+ assert.equal((await request('/groups/1/admins','PUT',{username:'user1',action:'demote'},memberToken)).status,409);
+ assert.equal((await request('/groups/1/admins','PUT',{username:'groupadmin',action:'promote'},memberToken)).status,200);
+ const results = await Promise.all([
+  request('/groups/1/admins','PUT',{username:'user1',action:'demote'},memberToken),
+  request('/groups/1/admins','PUT',{username:'groupadmin',action:'demote'},groupAdmin)
+ ]);
+ assert.equal(results.filter(result => result.status === 200).length,1);
+ assert.equal((await db.collection('groups').findOne({id:1})).admins.length,1);
+});
+
+test('legacy assignments migrate once and invalid groups do not trigger partial migration', async () => {
+ const target = client.db(`yuxinchat_test_${randomUUID().replaceAll('-', '')}`);
+ try {
+  await target.collection('users').insertMany([{username:'root',role:'super-admin'},{username:'manager',role:'group-admin'},{username:'member',role:'user'}]);
+  await target.collection('groups').insertMany([
+   {id:1,members:['root','manager','member']},
+   {id:2,members:['member']}
+  ]);
+  await assert.rejects(ensureGroupAdmins(target), /needs at least one/);
+  assert.equal((await target.collection('groups').findOne({id:1})).admins,undefined);
+  await target.collection('groups').updateOne({id:2},{$set:{members:['root','member']}});
+  await ensureGroupAdmins(target);
+  assert.deepEqual((await target.collection('groups').findOne({id:1})).admins,['manager']);
+  assert.deepEqual((await target.collection('groups').findOne({id:2})).admins,['root']);
+  await target.collection('groups').updateOne({id:1},{$set:{admins:['member']}});
+  await ensureGroupAdmins(target);
+  assert.deepEqual((await target.collection('groups').findOne({id:1})).admins,['member']);
+ } finally { await target.dropDatabase(); }
 });

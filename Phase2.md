@@ -115,3 +115,15 @@ Validation: 20 backend tests and 20 frontend tests pass; production build passes
 regressions reject a second administrator at HTTP/database boundaries and reject zero or
 multiple administrators in migration before writes. Group-scoped administrators and the
 remaining requirements in [the audit](docs/Phase2-audit-2026-09-20.md) are still pending.
+
+## Specification correction 2 — group-scoped administrators (20 September 2026)
+
+Groups now have an explicit `admins: string[]` field. Group-management authority reads this
+field instead of the legacy global Group Admin role. Assigned administrators can promote
+members or demote administrators; at least one must remain. Administrator membership removal
+and account deletion require prior replacement/demotion. Global role editing is disabled.
+The new `PUT /api/groups/:id/admins` contract, startup migration policy, UI, verification and
+remaining transitional Super Admin behaviour are documented in
+[Group administrators](docs/Phase2-Group-Administrators.md). This section supersedes the older
+role-edit and member-implies-administrator descriptions above. Latest verification: 22 backend
+and 22 frontend tests pass; production build passes. Request-based creation/deletion is next.

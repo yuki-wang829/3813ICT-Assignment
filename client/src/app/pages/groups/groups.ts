@@ -34,6 +34,7 @@ interface ChatUser {
 interface JoinRequest { username: string; status: 'pending' | 'approved' | 'rejected'; requestedAt: string; reviewedBy?: string; reviewedAt?: string; }
 
 interface ChatGroup {
+  admins: string[];
   id: number;
   name: string;
   description: string;
@@ -631,27 +632,39 @@ export class Groups implements OnInit {
   }
 
   isGroupAdmin(): boolean {
-
-    return (
-      this.currentUser?.role ===
-      'group-admin'
-    );
+    return this.groups.some(group => group.admins?.includes(this.currentUser?.username ?? ''));
   }
 
   isStandardUser(): boolean {
-
-    return (
-      this.currentUser?.role ===
-      'user'
-    );
+    return !this.isSuperAdmin() && !this.isGroupAdmin();
   }
 
   canManageMembers(group?: ChatGroup): boolean {
+    return this.isSuperAdmin() || (group ? this.isAssignedAdmin(group) : this.isGroupAdmin());
+  }
 
-    return (
-      this.isSuperAdmin() ||
-      (this.isGroupAdmin() && (!group || group.members.includes(this.currentUser!.username)))
-    );
+  isAssignedAdmin(group: ChatGroup): boolean {
+    return !!this.currentUser && !!group.admins?.includes(this.currentUser.username);
+  }
+
+  /** Change only this group's assignment; a member's global role is not authority. */
+  changeGroupAdmin(group: ChatGroup, username: string, action: 'promote' | 'demote'): void {
+    if (!this.isAssignedAdmin(group) || this.pendingGroups.has(group.id)) return;
+    this.pendingGroups.add(group.id);
+    this.http.put<ChatGroup>(`${this.groupsApiUrl}/${group.id}/admins`, {username, action}).subscribe({
+      next: updated => {
+        this.groups = this.groups.map(g => g.id === updated.id ? updated : g);
+        this.pendingGroups.delete(group.id);
+        this.successMessage = 'Group administrator assignment updated.';
+        this.errorMessage = '';
+        this.cdr.markForCheck();
+      },
+      error: error => {
+        this.pendingGroups.delete(group.id);
+        this.errorMessage = error.error?.message || 'Unable to change group administrators.';
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   getAvailableUsers(

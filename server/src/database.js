@@ -1,4 +1,5 @@
 import { MongoClient } from 'mongodb';
+import { ensureGroupAdmins } from './group-admins.js';
 
 // One connection pool per server; fail startup instead of falling back to JSON.
 export async function connectDatabase() {
@@ -24,6 +25,7 @@ export async function connectDatabase() {
     await db.collection('channels').createIndex({ groupId: 1, nameKey: 1 }, { unique: true });
     await db.collection('sessions').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
     await db.collection('sessions').createIndex({ userId: 1 });
+    await ensureGroupAdmins(db);
     return { client, db };
   } catch (error) {
     await client.close();

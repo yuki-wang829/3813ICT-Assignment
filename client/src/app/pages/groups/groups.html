@@ -474,12 +474,23 @@
                       </div>
 
 
+                      @if (group.admins?.includes(username)) {
+                        <span class="role-badge">Group administrator</span>
+                      }
+                      @if (isAssignedAdmin(group)) {
+                        <button class="secondary-button" type="button"
+                          [disabled]="pendingGroups.has(group.id) || (group.admins.includes(username) && group.admins.length === 1)"
+                          (click)="changeGroupAdmin(group, username, group.admins.includes(username) ? 'demote' : 'promote')">
+                          {{ group.admins.includes(username) ? 'Demote administrator' : 'Make group administrator' }}
+                        </button>
+                      }
                       @if (
                         canManageMembers(group)
                       ) {
 
                         <button
                           class="remove-member-button"
+                          [disabled]="group.admins?.includes(username)"
                           type="button"
                           (click)="
                             removeMember(

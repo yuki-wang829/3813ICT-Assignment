@@ -31,7 +31,7 @@ describe('Groups', () => {
 describe('Group membership approval', () => {
   let component: Groups;
   let http: HttpTestingController;
-  const group = () => ({ id: 91, name: 'Review group', description: 'test', members: ['yuxin'], joinRequests: [] as {username: string; status: 'pending' | 'approved' | 'rejected'; requestedAt: string}[] });
+  const group = () => ({ id: 91, admins: ['yuxin'], name: 'Review group', description: 'test', members: ['yuxin'], joinRequests: [] as {username: string; status: 'pending' | 'approved' | 'rejected'; requestedAt: string}[] });
   beforeEach(() => {
     TestBed.configureTestingModule({ imports: [Groups], providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     component = TestBed.createComponent(Groups).componentInstance;
@@ -66,4 +66,23 @@ describe('Group membership approval', () => {
     http.expectOne('http://localhost:3000/api/groups/91/requests/applicant').flush({message:'Already reviewed. Refresh the list.'},{status:409,statusText:'Conflict'});
     expect(component.errorMessage).toContain('Refresh'); expect(component.pendingGroups.size).toBe(0);
   });
+  it('uses group assignments instead of the legacy account role', () => {
+    const item = {...group(), members:['yuxin','applicant'], admins:['applicant']};
+    expect(component.canManageMembers(item)).toBe(true);
+    expect(component.canManageMembers({...item, admins:['yuxin']})).toBe(false);
+    component.groups = [item];
+    component.changeGroupAdmin(item, 'yuxin', 'promote');
+    const request = http.expectOne('http://localhost:3000/api/groups/91/admins');
+    expect(request.request.body).toEqual({username:'yuxin', action:'promote'});
+    request.flush({...item, admins:['applicant','yuxin']});
+    expect(component.groups[0].admins).toEqual(['applicant','yuxin']);
+  });
+  it('restores administrator controls after a rejected change', () => {
+    const item = {...group(), admins:['applicant']};
+    component.changeGroupAdmin(item, 'applicant', 'demote');
+    http.expectOne('http://localhost:3000/api/groups/91/admins').flush({message:'Promote a replacement first.'},{status:409,statusText:'Conflict'});
+    expect(component.pendingGroups.size).toBe(0);
+    expect(component.errorMessage).toContain('replacement');
+  });
+
 });

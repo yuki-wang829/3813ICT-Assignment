@@ -34,6 +34,11 @@ export async function migrateJson(db, directory) {
   for (const group of data.groups) {
     group.nameKey = group.name.trim().toLowerCase();
     group.joinRequests ??= [];
+    if (group.admins === undefined) {
+      group.admins = group.members.filter(name => data.users.some(u => u.username === name && u.role === 'group-admin'));
+      if (!group.admins.length) group.admins = group.members.filter(name => data.users.some(u => u.username === name && u.role === 'super-admin'));
+    }
+    if (!Array.isArray(group.admins) || !group.admins.length || !group.admins.every(name => members.has(name) && group.members.includes(name))) throw new Error('Group needs a valid administrator.');
     if (names.has(group.nameKey)) throw new Error('Duplicate source group name.');
     names.add(group.nameKey);
     if (!group.members.every(u => members.has(u)) || !group.joinRequests.every(r => members.has(r.username) && ['pending','approved','rejected'].includes(r.status))) throw new Error('Invalid group relationship.');

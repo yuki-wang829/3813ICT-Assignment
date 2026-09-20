@@ -206,10 +206,7 @@
                     </td>
 
                     <td class="actions-cell">
-                      <select #role [value]="user.role" [attr.aria-label]="'Role for ' + user.username" [disabled]="user.role === 'super-admin' || user.username === currentUser?.username">
-                        <option value="user">Standard User</option><option value="group-admin">Group Administrator</option>@if (user.role === 'super-admin') { <option value="super-admin">Super Administrator</option> }
-                      </select>
-                      <button class="secondary-button" type="button" (click)="changeRole(user, role.value)" [disabled]="user.role === 'super-admin' || user.username === currentUser?.username">Save role</button>
+                      <span>Administrator assignments are managed in Groups.</span>
                       <button
                         class="delete-button"
                         type="button"

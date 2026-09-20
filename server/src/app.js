@@ -6,7 +6,7 @@ import { nextId, publicDocument } from './database.js';
 
 const clean = value => typeof value === 'string' ? value.trim() : '';
 const tokenHash = token => createHash('sha256').update(token).digest('hex');
-const manage = (user, group) => user.role === 'super-admin' || (user.role === 'group-admin' && group.members.includes(user.username));
+const manage = (user, group) => user.role === 'super-admin' || group.admins.includes(user.username);
 function fail(status, message) { throw Object.assign(new Error(message), { status }); }
 
 export function createApp(db) {
@@ -82,7 +82,6 @@ export function createApp(db) {
     if (req.method === 'GET') return next();
     if (req.path.startsWith('/users') && req.user.role !== 'super-admin') fail(403, 'Super Administrator permission required.');
     if (req.path.startsWith('/groups') || req.path.startsWith('/channels')) {
-      if (req.user.role === 'user') fail(403, 'Administrator permission required.');
       if ((req.path === '/groups' && req.method === 'POST') || (/^\/groups\/\d+$/.test(req.path) && req.method === 'DELETE')) {
         if (req.user.role !== 'super-admin') fail(403, 'Super Administrator permission required.');
       } else {
@@ -123,14 +122,13 @@ export function createApp(db) {
   app.put('/api/users/:id/role', async (req, res) => {
     const user = await users.findOne({ id: Number(req.params.id) });
     if (!user) fail(404, 'User not found.');
-    if (!['user', 'group-admin'].includes(req.body.role)) fail(400, 'Invalid role.');
-    if (user.role === 'super-admin' || user.id === req.user.id) fail(400, 'Cannot change the primary administrator or your own role.');
-    res.json(publicDocument(await users.findOneAndUpdate({ id: user.id }, { $set: { role: req.body.role } }, { returnDocument: 'after' })));
+    fail(400, 'Global role changes are disabled. Manage administrators within their group.');
   });
   app.delete('/api/users/:id', async (req, res) => {
     const user = await users.findOne({ id: Number(req.params.id) });
     if (!user) fail(404, 'User not found.');
     if (user.role === 'super-admin' || user.id === req.user.id) fail(400, 'The primary Super Administrator or your own account cannot be deleted.');
+    if (await groups.findOne({admins:user.username})) fail(409, 'Demote this group administrator after assigning a replacement before deleting the account.');
     await users.deleteOne({ id: user.id });
     await sessions.deleteMany({ userId: user.id });
     await groups.updateMany({}, { $pull: { members: user.username, joinRequests: { username: user.username } } });
@@ -145,13 +143,40 @@ export function createApp(db) {
   app.post('/api/groups', async (req, res) => {
     const name = clean(req.body.name), description = clean(req.body.description);
     if (!name || name.length > 80 || !description || description.length > 500) fail(400, 'Group name and description are required.');
-    const group = { id: await nextId(db, 'groups'), name, nameKey: name.toLowerCase(), description, members: [req.user.username], joinRequests: [] };
+    const group = { id: await nextId(db, 'groups'), name, nameKey: name.toLowerCase(), description, members: [req.user.username], admins: [req.user.username], joinRequests: [] };
     await groups.insertOne(group);
     res.status(201).json(publicDocument(group));
   });
+  // Only an explicitly assigned administrator can change this group's administrators.
+  // The conditional pull keeps at least one administrator even under competing requests.
+  app.put('/api/groups/:id/admins', async (req, res) => {
+    const id = Number(req.params.id);
+    const group = await groups.findOne({id});
+    if (!group) fail(404, 'Group not found.');
+    if (!group.admins.includes(req.user.username)) fail(403, 'Only an administrator assigned to this group can change its administrators.');
+    const {username, action} = req.body;
+    if (typeof username !== 'string' || !['promote', 'demote'].includes(action)) fail(400, 'Choose a member and promote or demote.');
+    if (!group.members.includes(username) || !await users.findOne({username})) fail(400, 'The user must be an existing group member.');
+    let result;
+    if (action === 'promote') {
+      result = await groups.findOneAndUpdate({id}, {$addToSet:{admins:username}}, {returnDocument:'after'});
+    } else {
+      if (!group.admins.includes(username)) fail(409, 'This member is not a group administrator.');
+      result = await groups.findOneAndUpdate({id, 'admins.1':{$exists:true}}, {$pull:{admins:username}}, {returnDocument:'after'});
+      if (!result) fail(409, 'A group must retain at least one administrator. Promote a replacement first.');
+    }
+    // A self-demoted caller must not receive other members' private requests.
+    res.json({...publicDocument(result), joinRequests:result.joinRequests.filter(r => manage(req.user,result) || r.username === req.user.username)});
+  });
+
   app.put('/api/groups/:id/members', async (req, res) => {
     const id = Number(req.params.id), { username, action } = req.body;
     if (typeof username !== 'string' || !['add', 'remove'].includes(action)) fail(400, 'Invalid member action.');
+    const existing = await groups.findOne({id});
+    if (!existing) fail(404, 'Group not found.');
+    if (action === 'remove' && existing.admins.includes(username)) {
+      fail(409, 'Demote this administrator before removing membership; each group must retain an administrator.');
+    }
     if (action === 'add') {
       const user = await users.findOne({ username });
       if (!user) fail(400, 'User does not exist.');

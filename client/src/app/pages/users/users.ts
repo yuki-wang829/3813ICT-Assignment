@@ -167,13 +167,6 @@ export class Users implements OnInit {
     Only Super Administrator can do this.
   */
   /** Update an existing account; account creation belongs to registration. */
-  changeRole(user: ChatUser, role: string): void {
-    this.http.put<ChatUser>(`${this.apiUrl}/${user.id}/role`, { role }).subscribe({
-      next: updated => { this.users = this.users.map(u => u.id === updated.id ? updated : u); this.successMessage = 'Role updated.'; this.errorMessage = ''; this.cdr.markForCheck(); },
-      error: error => { this.errorMessage = error.error?.message || 'Unable to update role.'; this.cdr.markForCheck(); }
-    });
-  }
-
   deleteUser(
     user: ChatUser
   ): void {
