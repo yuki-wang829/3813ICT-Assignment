@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { mkdtemp, readFile, writeFile, cp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { connectDatabase } from '../src/database.js';
 import { migrateJson } from '../src/migration.js';
 import { createApp } from '../src/app.js';
@@ -166,4 +169,38 @@ test('deleting users cleans memberships, requests and sessions; IDs are not reus
  assert.ok(!saved.members.includes('deleteme')); assert.equal(saved.joinRequests.length,0);
  const replacement=(await request('/register','POST',{...data,username:'replacement'})).body;
  assert.ok(replacement.id>user.id);
+});
+
+// Enforce the singleton rule at both HTTP and database boundaries.
+test('a second Super Admin is rejected and protection does not depend on username', async () => {
+ assert.equal((await request('/users/2/role', 'PUT', {role:'super-admin'}, admin)).status,400);
+ await assert.rejects(db.collection('users').updateOne({id:2}, {$set:{role:'super-admin'}}), {code:11000});
+ await db.collection('users').updateOne({id:1}, {$set:{username:'renamed-admin'}});
+ try {
+  assert.equal((await request('/users/1', 'DELETE', undefined, admin)).status,400);
+  assert.equal((await request('/users/1/role', 'PUT', {role:'user'}, admin)).status,400);
+  assert.equal(await db.collection('users').countDocuments({role:'super-admin'}),1);
+ } finally {
+  await db.collection('users').updateOne({id:1}, {$set:{username:'yuxin'}});
+ }
+});
+
+test('migration rejects zero or multiple Super Admins before importing data', async () => {
+ const folder = await mkdtemp(join(tmpdir(), 'yuxinchat-admin-test-'));
+ const target = client.db(`yuxinchat_test_${randomUUID().replaceAll('-', '')}`);
+ try {
+  await cp(directory, folder, {recursive:true});
+  const source = JSON.parse(await readFile(join(folder, 'users.json'), 'utf8'));
+  for (const count of [0, 2]) {
+   const users = source.map((user, index) => ({...user, role:index < count ? 'super-admin' : 'user'}));
+   await writeFile(join(folder, 'users.json'), JSON.stringify(users));
+   await assert.rejects(migrateJson(target, folder), /exactly one Super Administrator/);
+   for (const name of ['users','groups','channels','migrations']) {
+    assert.equal(await target.collection(name).countDocuments(),0);
+   }
+  }
+ } finally {
+  await target.dropDatabase();
+  await rm(folder, {recursive:true, force:true});
+ }
 });

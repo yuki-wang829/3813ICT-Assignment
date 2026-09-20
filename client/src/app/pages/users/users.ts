@@ -193,7 +193,7 @@ export class Users implements OnInit {
     }
 
     if (
-      user.username === 'yuxin'
+      user.role === 'super-admin'
     ) {
 
       this.errorMessage =

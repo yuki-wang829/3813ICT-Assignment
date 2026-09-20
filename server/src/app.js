@@ -123,14 +123,14 @@ export function createApp(db) {
   app.put('/api/users/:id/role', async (req, res) => {
     const user = await users.findOne({ id: Number(req.params.id) });
     if (!user) fail(404, 'User not found.');
-    if (!['user', 'group-admin', 'super-admin'].includes(req.body.role)) fail(400, 'Invalid role.');
-    if (user.username === 'yuxin' || user.id === req.user.id) fail(400, 'Cannot change the primary administrator or your own role.');
+    if (!['user', 'group-admin'].includes(req.body.role)) fail(400, 'Invalid role.');
+    if (user.role === 'super-admin' || user.id === req.user.id) fail(400, 'Cannot change the primary administrator or your own role.');
     res.json(publicDocument(await users.findOneAndUpdate({ id: user.id }, { $set: { role: req.body.role } }, { returnDocument: 'after' })));
   });
   app.delete('/api/users/:id', async (req, res) => {
     const user = await users.findOne({ id: Number(req.params.id) });
     if (!user) fail(404, 'User not found.');
-    if (user.username === 'yuxin' || user.id === req.user.id) fail(400, 'The primary Super Administrator or your own account cannot be deleted.');
+    if (user.role === 'super-admin' || user.id === req.user.id) fail(400, 'The primary Super Administrator or your own account cannot be deleted.');
     await users.deleteOne({ id: user.id });
     await sessions.deleteMany({ userId: user.id });
     await groups.updateMany({}, { $pull: { members: user.username, joinRequests: { username: user.username } } });

@@ -14,6 +14,12 @@ export async function connectDatabase() {
     }
     await db.collection('users').createIndex({ usernameKey: 1 }, { unique: true });
     await db.collection('users').createIndex({ email: 1 }, { unique: true });
+    // Reject concurrent attempts to create a second system administrator.
+    // Existing duplicates fail startup rather than silently demoting accounts.
+    await db.collection('users').createIndex({ role: 1 }, {
+      name: 'single_super_admin', unique: true,
+      partialFilterExpression: { role: 'super-admin' },
+    });
     await db.collection('groups').createIndex({ nameKey: 1 }, { unique: true });
     await db.collection('channels').createIndex({ groupId: 1, nameKey: 1 }, { unique: true });
     await db.collection('sessions').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });

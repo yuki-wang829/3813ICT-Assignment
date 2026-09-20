@@ -206,15 +206,15 @@
                     </td>
 
                     <td class="actions-cell">
-                      <select #role [value]="user.role" [attr.aria-label]="'Role for ' + user.username" [disabled]="user.username === 'yuxin' || user.username === currentUser?.username">
-                        <option value="user">Standard User</option><option value="group-admin">Group Administrator</option><option value="super-admin">Super Administrator</option>
+                      <select #role [value]="user.role" [attr.aria-label]="'Role for ' + user.username" [disabled]="user.role === 'super-admin' || user.username === currentUser?.username">
+                        <option value="user">Standard User</option><option value="group-admin">Group Administrator</option>@if (user.role === 'super-admin') { <option value="super-admin">Super Administrator</option> }
                       </select>
-                      <button class="secondary-button" type="button" (click)="changeRole(user, role.value)" [disabled]="user.username === 'yuxin' || user.username === currentUser?.username">Save role</button>
+                      <button class="secondary-button" type="button" (click)="changeRole(user, role.value)" [disabled]="user.role === 'super-admin' || user.username === currentUser?.username">Save role</button>
                       <button
                         class="delete-button"
                         type="button"
                         [disabled]="
-                          user.username === 'yuxin'
+                          user.role === 'super-admin'
                         "
                         (click)="deleteUser(user)"
                       >

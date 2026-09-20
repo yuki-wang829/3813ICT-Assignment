@@ -16,6 +16,9 @@ export async function migrateJson(db, directory) {
       ids.add(row.id);
     }
   }
+  if (data.users.filter(user => user.role === 'super-admin').length !== 1) {
+    throw new Error('Source must contain exactly one Super Administrator. Nothing was imported.');
+  }
   const usernames = new Set();
   const emails = new Set();
   for (const user of data.users) {

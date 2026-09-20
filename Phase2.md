@@ -95,3 +95,23 @@ Preserve the current visual language and document these updated flows: login -> 
 ## Shared styles
 
 The global styles.css imports styles/theme.css (tokens and controls), styles/workspace.css (all authenticated layouts) and styles/auth.css (authentication layout). Page CSS files no longer duplicate shared controls. Join requests persist in the MongoDB group document, with request identity and review permission checked server-side; the normal member-assignment endpoint cannot bypass approval for Standard Users. The migration preserves existing requests.
+
+## Specification correction 1 — single Super Administrator (20 September 2026)
+
+Project Update 2 requires exactly one Super Administrator. Public registration still forces
+Standard User. The role endpoint no longer accepts promotion to Super Administrator, and
+existing Super Administrators cannot be deleted or demoted through the API. Protection
+uses the stored role rather than the username. The user-management selector offers no
+Super Administrator promotion.
+
+A MongoDB partial unique index on `users.role` permits at most one Super Administrator.
+The JSON migration requires exactly one before inserting any records. Together with API
+protection this preserves the singleton for supported application operations; direct
+out-of-band database deletion is outside that guarantee. Existing duplicate administrators
+cause index creation/startup to fail rather than silently changing users. An empty database
+still needs the documented initial migration. Restart the backend to apply the index.
+
+Validation: 20 backend tests and 20 frontend tests pass; production build passes. New
+regressions reject a second administrator at HTTP/database boundaries and reject zero or
+multiple administrators in migration before writes. Group-scoped administrators and the
+remaining requirements in [the audit](docs/Phase2-audit-2026-09-20.md) are still pending.
