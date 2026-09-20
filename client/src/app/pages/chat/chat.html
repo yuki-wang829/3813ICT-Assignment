@@ -71,7 +71,7 @@
       ><span class="conversation-icon">#</span>
       <div class="chat-title">
         <h2>{{ chat.channel()?.name || 'Channel chat' }}</h2>
-        <p>{{ chat.channel()?.groupName || 'Connecting to your community' }}</p>
+        <p>{{ chat.channel()?.groupName || (chat.error() ? 'Channel unavailable' : 'Connecting to your community') }}</p>
       </div>
       <span class="connection" [class.online]="chat.ready()" role="status">{{
         chat.status()
@@ -82,7 +82,9 @@
     </details>
     @if (chat.error()) {
       <p class="message error-message" role="alert">
-        {{ chat.error() }} <a routerLink="/login">Sign in</a>
+        {{ chat.error() }}
+        <a routerLink="/groups">View groups and membership</a>
+        @if (!chat.ready()) { <span> · </span><a routerLink="/login">Sign in again if your session expired</a> }
       </p>
     }
     <section

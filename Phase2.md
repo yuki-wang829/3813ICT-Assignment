@@ -213,3 +213,12 @@ editing, parent-derived channel colours and an account-deduplicated live online 
 administrator badges. This supersedes the outstanding theme/roster items in earlier milestones.
 50 backend tests, 38 frontend tests and a production build passed. Dedicated browser walkthrough,
 final rubric reconciliation and demonstration evidence remain outstanding.
+
+
+## Desktop browser acceptance — 20 September 2026
+
+[Observed browser walkthrough](docs/Phase2-Browser-Acceptance.md) verifies self-registration,
+request/approval membership, group theme editing, chat persistence, online administrator display
+and denied access to another group's channel. The access-error recovery wording was improved and
+rechecked. The production build passed without budget warnings. Native image upload, independent
+multi-browser flows, mobile/accessibility checks and final submission documentation remain pending.
