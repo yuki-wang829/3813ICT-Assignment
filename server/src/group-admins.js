@@ -2,6 +2,12 @@
 export async function ensureGroupAdmins(db) {
   const users = await db.collection('users').find().toArray();
   const byName = new Map(users.map(user => [user.username, user]));
+  // A persisted rename may have moved references before the login handle. Keep startup
+  // available so the owner can resume; only accept an alias reserved to that same ID.
+  for (const user of users.filter(user => user.pendingRename)) {
+    const reservation = await db.collection('reservedUsernames').findOne({_id:user.pendingRename.toLowerCase(),userId:user.id});
+    if (reservation && !byName.has(user.pendingRename)) byName.set(user.pendingRename,user);
+  }
   const updates = [];
   for (const group of await db.collection('groups').find().toArray()) {
     const admins = group.admins === undefined ? group.members.filter(name => byName.get(name)?.role === 'group-admin') : group.admins;

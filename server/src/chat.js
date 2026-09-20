@@ -16,6 +16,7 @@ export async function attachChat(server, db) {
     const session = await db.collection('sessions').findOne({ _id: createHash('sha256').update(token).digest('hex'), expiresAt: { $gt: new Date() } });
     const user = session && await db.collection('users').findOne({ id: session.userId });
     if (user && await db.collection('bannedEmails').findOne({_id:user.email.toLowerCase()})) reject('UNAUTHORIZED', 'Account access ended.');
+    if (user?.pendingRename) reject('UNAUTHORIZED', 'Finish your username change in My profile.');
     if (!user) reject('UNAUTHORIZED', 'Please sign in again.');
     return user;
   }

@@ -186,3 +186,12 @@ cover the documented successful account and administration operations from this 
 42 backend tests, 31 frontend tests and production build passed. See the linked document for
 logging coverage and non-transactional persistence limits. Images, profile privacy, group themes,
 online roster and final end-to-end evidence remain outstanding.
+
+
+## Private profile milestone — 20 September 2026
+
+[Profile editing and privacy](docs/Phase2-Profile.md) implements editable username/display name/password,
+owner-only email/age, a minimal identity directory, username reference updates and interrupted-rename
+recovery. This supersedes the earlier email-bearing directory contract. Own age editing is also
+available on My profile. Latest validation: 46 backend tests, 33 frontend tests, production build passed.
+Avatar and chat images, group theme inheritance, online roster and final browser evidence remain pending.

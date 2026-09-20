@@ -1,4 +1,5 @@
 import {auditWrites,mountAudit} from './audit.js';
+import {mountProfile,ownProfile,directoryUser,reserveUsername} from './profile.js';
 import express from 'express';
 import cors from 'cors';
 import { createHash, randomBytes } from 'node:crypto';
@@ -46,7 +47,9 @@ export function createApp(db) {
       fail(400, 'Use a 3-30 character username, display name, valid email and an 8-128 character password.');
     if (!validAge(req.body.age)) fail(400, 'Enter your age as a whole number from 0 to 120.');
     if (await db.collection('bannedEmails').findOne({_id:email})) fail(403, 'This email cannot be used to register.');
+    if (await users.findOne({email})) fail(409, 'That email is already registered.');
     const user = { age:req.body.age, id: await nextId(db, 'users'), username, usernameKey: username.toLowerCase(), displayName, email, password: hashPassword(password), role: 'user' };
+    await reserveUsername(db,username,user.id);
     await users.insertOne(user);
     res.status(201).json(publicDocument(user));
   });
@@ -57,7 +60,7 @@ export function createApp(db) {
       return res.status(401).json({ success: false, message: 'Incorrect username or password.' });
     const token = randomBytes(32).toString('hex');
     await sessions.insertOne({ _id: tokenHash(token), userId: user.id, expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000) });
-    res.json({ success: true, token, user: {...publicDocument(user),age:user.age ?? null} });
+    res.json({ success: true, token, user: ownProfile(user) });
   });
 
   app.use('/api', async (req, res, next) => {
@@ -70,11 +73,13 @@ export function createApp(db) {
     req.user = await users.findOne({ id: session.userId });
     if (req.user && await db.collection('bannedEmails').findOne({_id:req.user.email.toLowerCase()})) fail(401, 'Account access ended.');
     if (!req.user) fail(401, 'Account no longer exists.');
+    if (req.user.pendingRename && !['/me','/me/profile','/logout'].includes(req.path)) fail(409, 'Finish your interrupted username change in My profile before continuing.');
     next();
   });
-  app.get('/api/me', (req, res) => res.json({...publicDocument(req.user),age:req.user.age ?? null}));
+  app.get('/api/me', (req, res) => res.json(ownProfile(req.user)));
   app.post('/api/logout', async (req, res) => { await sessions.deleteOne({ _id: req.sessionId }); res.sendStatus(204); });
 
+  mountProfile(app, db);
   mountAudit(app, db);
   mountAgeRules(app, db);
   mountRequests(app, db);
@@ -138,7 +143,7 @@ export function createApp(db) {
     res.json(publicDocument(result));
   });
 
-  app.get('/api/users', async (req, res) => res.json((await users.find().sort({ id: 1 }).toArray()).map(publicDocument)));
+  app.get('/api/users', async (req, res) => res.json((await users.find().sort({ id: 1 }).toArray()).map(directoryUser)));
   app.post('/api/users', (req, res) => fail(405, 'Users must create their own account through registration.'));
   app.put('/api/users/:id/role', async (req, res) => {
     const user = await users.findOne({ id: Number(req.params.id) });
