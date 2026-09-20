@@ -51,7 +51,7 @@
       }
     </nav>
     <footer class="conversation-profile">
-      <span class="member-avatar">{{ user()?.displayName?.charAt(0) || 'U' }}</span>
+      <app-media-image [id]="user()?.avatarId" [avatar]="true" alt="Your avatar" [fallback]="user()?.displayName?.charAt(0) || 'U'"></app-media-image>
       <div>
         <strong>{{ user()?.displayName }}</strong
         ><span>Your workspace</span>
@@ -108,16 +108,13 @@
           </div>
         }
         <article class="message-row" [class.own]="message.senderId === user()?.id">
-          @if (message.senderId !== user()?.id) {
-            <span class="message-avatar" aria-hidden="true">{{
-              message.displayName.charAt(0)
-            }}</span>
-          }
+          <app-media-image [id]="message.avatarId" [avatar]="true" [alt]="message.displayName + ' avatar'" [fallback]="message.displayName.charAt(0)"></app-media-image>
           <div class="message-bubble">
             <strong class="sender">{{
               message.senderId === user()?.id ? 'You' : message.displayName
             }}</strong>
-            <p>{{ message.text }}</p>
+            @if(message.imageId){<app-media-image [id]="message.imageId" [alt]="'Image shared by ' + message.displayName" (loaded)="imageLoaded()"></app-media-image>}
+            @if(message.text){<p>{{ message.text }}</p>}
             <time
               [attr.datetime]="message.createdAt"
               [attr.title]="message.createdAt | date: 'medium'"
@@ -145,7 +142,12 @@
         <button type="button" class="secondary-button" (click)="latest()">New messages ↓</button>
       }
     </div>
+    @if(uploadError()){<p class="error-message" role="alert">{{uploadError()}}</p>}
     <form class="chat-compose" (ngSubmit)="send()">
+      <div class="attachment-controls"><label for="chat-image">Attach image</label><input id="chat-image" type="file" accept="image/png,image/jpeg,image/webp" [disabled]="!chat.ready() || chat.sending() || uploading()" (change)="uploadImage($event)">
+        @if(uploading()){<span role="status">Uploading image…</span>}
+        @if(attachment()){<app-media-image [id]="attachment()" alt="Image ready to send"></app-media-image><button class="secondary-button" type="button" [disabled]="chat.sending()" (click)="removeImage()">Remove image</button>}
+      </div>
       <div class="composer-controls">
         <textarea
           aria-label="Message"
@@ -161,7 +163,7 @@
         ><button
           type="submit"
           class="primary-button send-button"
-          [disabled]="!chat.ready() || chat.sending() || !draft.trim()"
+          [disabled]="!chat.ready() || chat.sending() || uploading() || (!draft.trim() && !attachment())"
         >
           {{ chat.sending() ? 'Sending…' : 'Send' }} <span aria-hidden="true">➤</span>
         </button>

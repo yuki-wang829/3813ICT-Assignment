@@ -2,6 +2,8 @@ import { Injectable, OnDestroy, signal } from '@angular/core';
 import { io, Socket } from 'socket.io-client';
 
 export interface ChatMessage {
+  imageId?:string|null;
+  avatarId?:string|null;
   id: string;
   channelId: number;
   clientId: string;
@@ -33,7 +35,7 @@ export class ChatService implements OnDestroy {
   private socket?: Socket;
   private channelId = 0;
   private generation = 0;
-  private retry?: { clientId: string; text: string };
+  private retry?: { clientId: string; text: string; imageId?:string };
 
   private merge(rows: ChatMessage[]) {
     this.messages.update((current) =>
@@ -128,17 +130,17 @@ export class ChatService implements OnDestroy {
       throw new Error(typeof reply.message === 'string' ? reply.message : 'Request failed.');
     return reply;
   }
-  async send(text: string): Promise<boolean> {
+  async send(text: string, imageId?:string): Promise<boolean> {
     if (this.sending() || !this.ready()) return false;
-    if (!text.trim() || text.length > 2000) {
+    if ((!text.trim() && !imageId) || text.length > 2000) {
       this.error.set('Enter 1–2000 characters.');
       return false;
     }
     const generation = this.generation;
     this.sending.set(true);
     this.error.set('');
-    if (!this.retry || this.retry.text !== text)
-      this.retry = { text, clientId: crypto.randomUUID() };
+    if (!this.retry || this.retry.text !== text || this.retry.imageId !== imageId)
+      this.retry = { text, imageId, clientId: crypto.randomUUID() };
     try {
       const result = await this.request('message:send', {
         channelId: this.channelId,

@@ -3,7 +3,7 @@ import { HttpClient, HttpInterceptorFn } from '@angular/common/http';
 import { CanActivateFn, Router } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 
-export interface SessionUser { pendingUsername?:string|null; age?: number | null; id: number; username: string; displayName: string; email: string; role: 'user' | 'group-admin' | 'super-admin'; }
+export interface SessionUser { avatarId?:string|null; pendingUsername?:string|null; age?: number | null; id: number; username: string; displayName: string; email: string; role: 'user' | 'group-admin' | 'super-admin'; }
 /** Attach credentials only to our API; clear expired sessions. */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const router = inject(Router);

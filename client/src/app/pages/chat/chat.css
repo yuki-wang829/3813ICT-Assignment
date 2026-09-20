@@ -236,3 +236,6 @@
     padding: 5px 12px;
   }
 }
+
+.attachment-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.attachment-controls input{max-width:260px}.attachment-controls app-media-image{max-width:100px;max-height:90px;overflow:hidden}.message-row>app-media-image{flex-shrink:0;width:40px}.message-bubble app-media-image{max-width:min(100%,420px)}
+.message-bubble .sender{display:block;margin-bottom:6px}.message-bubble app-media-image{display:block;margin:6px 0}.message-row.own>app-media-image{order:2}.attachment-controls input::file-selector-button{border:0;border-radius:8px;background:var(--brand);color:white;padding:8px 12px;margin-right:10px;cursor:pointer}

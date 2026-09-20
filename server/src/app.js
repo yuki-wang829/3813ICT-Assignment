@@ -1,5 +1,6 @@
 import {auditWrites,mountAudit} from './audit.js';
 import {mountProfile,ownProfile,directoryUser,reserveUsername} from './profile.js';
+import {mountMedia} from './media.js';
 import express from 'express';
 import cors from 'cors';
 import { createHash, randomBytes } from 'node:crypto';
@@ -79,6 +80,7 @@ export function createApp(db) {
   app.get('/api/me', (req, res) => res.json(ownProfile(req.user)));
   app.post('/api/logout', async (req, res) => { await sessions.deleteOne({ _id: req.sessionId }); res.sendStatus(204); });
 
+  mountMedia(app, db);
   mountProfile(app, db);
   mountAudit(app, db);
   mountAgeRules(app, db);

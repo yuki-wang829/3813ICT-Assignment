@@ -195,3 +195,12 @@ owner-only email/age, a minimal identity directory, username reference updates a
 recovery. This supersedes the earlier email-bearing directory contract. Own age editing is also
 available on My profile. Latest validation: 46 backend tests, 33 frontend tests, production build passed.
 Avatar and chat images, group theme inheritance, online roster and final browser evidence remain pending.
+
+
+## Image milestone — 20 September 2026
+
+[Avatars and image chat](docs/Phase2-Images.md) now implement authenticated image uploads, MongoDB
+binary persistence, validated Socket.IO image messages and avatar display. Latest verification:
+48 backend tests, 36 frontend tests and production build passed, with a desktop browser display check
+using images uploaded through the real API. Native browser upload E2E remains unverified. Group themes,
+online roster and the remaining final audit/demonstration work are still pending.

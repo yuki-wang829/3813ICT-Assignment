@@ -1,5 +1,5 @@
 import {hashPassword,matchesPassword} from './passwords.js';
-export const directoryUser = user => ({id:user.id,username:user.username,displayName:user.displayName,role:user.role});
+export const directoryUser = user => ({id:user.id,username:user.username,displayName:user.displayName,role:user.role,avatarId:user.avatarId??null});
 export const ownProfile = user => ({...directoryUser(user),email:user.email,age:user.age??null,pendingUsername:user.pendingRename??null});
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status});};
 /** Reserve former handles permanently so historical identity cannot be impersonated. */

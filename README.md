@@ -1,7 +1,7 @@
 # YuxinChat — Phase 2 in progress
 
 Angular 22 + Express + MongoDB (official Node.js driver, no Mongoose).
-MongoDB and Socket.IO text chat/history are implemented; images and final E2E evidence are still pending.
+MongoDB, Socket.IO text/image chat, avatars and administration workflows are implemented. Final rubric reconciliation and complete browser E2E evidence are still pending.
 
 ## First setup
 
@@ -62,6 +62,7 @@ Sign in, open Channels, then Open chat on a channel you belong to. Use a second 
 
 ## Documentation
 
+- [Avatars and image messages](docs/Phase2-Images.md)
 - [Super Admin audit log](docs/Phase2-Audit-Log.md)
 - [Phase 2 implementation and API](Phase2.md)
 - [Socket.IO events and demonstration](docs/Phase2-Sockets.md)

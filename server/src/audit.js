@@ -1,6 +1,7 @@
 import { ObjectId } from 'mongodb';
-export const auditTypes = ['account.register','account.login','profile.age','profile.update','group.age','membership.request','membership.decision','membership.add','group.admin','channel.delete','request.submit','request.decision'];
+export const auditTypes = ['account.register','account.login','profile.age','profile.update','media.upload','group.age','membership.request','membership.decision','membership.add','group.admin','channel.delete','request.submit','request.decision'];
 const routes = {
+ 'POST /api/media/:kind':'media.upload',
  'POST /api/register':'account.register', 'POST /api/login':'account.login',
  'PUT /api/me/profile':'profile.update', 'PUT /api/me/age':'profile.age', 'PUT /api/groups/:id/minimum-age':'group.age',
  'POST /api/groups/:id/requests':'membership.request', 'PUT /api/groups/:id/requests/:username':'membership.decision',

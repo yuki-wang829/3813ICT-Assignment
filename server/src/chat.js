@@ -3,7 +3,7 @@ import { eligibleAge } from './age-rules.js';
 import { ObjectId } from 'mongodb';
 import { createHash } from 'node:crypto';
 const reject = (code, message) => { throw Object.assign(new Error(message), { code }); };
-const view = m => ({ id: m._id.toHexString(), channelId: m.channelId, clientId: m.clientId, senderId: m.senderId, username: m.username, displayName: m.displayName, text: m.text, createdAt: m.createdAt.toISOString() });
+const view = m => ({ id: m._id.toHexString(), channelId: m.channelId, clientId: m.clientId, senderId: m.senderId, username: m.username, displayName: m.displayName, text: m.text, imageId:m.imageId??null, avatarId:m.avatarId??null, createdAt: m.createdAt.toISOString() });
 
 export async function attachChat(server, db) {
   const messages = db.collection('messages');
@@ -40,7 +40,9 @@ export async function attachChat(server, db) {
     if (before !== undefined && (typeof before !== 'string' || !/^[a-f0-9]{24}$/.test(before))) reject('INVALID', 'Invalid history cursor.');
     const rows = await messages.find({ channelId, ...(before ? { _id: { $lt: new ObjectId(before) } } : {}) }).sort({ _id: -1 }).limit(51).toArray();
     const hasMore = rows.length > 50; const page = rows.slice(0, 50).reverse();
-    return { messages: page.map(view), before: hasMore ? page[0]._id.toHexString() : null };
+    const senders=await db.collection('users').find({id:{$in:page.map(m=>m.senderId)}},{projection:{id:1,avatarId:1}}).toArray();
+    const avatars=new Map(senders.map(user=>[user.id,user.avatarId]));
+    return { messages:page.map(m=>view({...m,avatarId:avatars.get(m.senderId)??m.avatarId})), before:hasMore?page[0]._id.toHexString():null };
   }
   io.use(async (socket, next) => {
     try { socket.data.user = await identity(socket); next(); }
@@ -79,16 +81,21 @@ export async function attachChat(server, db) {
       if (id) await broadcast(id, 'presence:changed', { channelId: id, username: socket.data.user.username, action: 'left' });
       return {};
     });
-    on('message:send', async ({ channelId, clientId, text }) => {
+    on('message:send', async ({ channelId, clientId, text, imageId }) => {
       const { user } = await access(socket, channelId);
       if (socket.data.channelId !== channelId) reject('FORBIDDEN', 'Open this channel before sending.');
-      if (typeof clientId !== 'string' || !/^[a-zA-Z0-9-]{16,64}$/.test(clientId) || typeof text !== 'string' || !text.trim() || text.length > 2000) reject('INVALID', 'Messages must contain 1–2000 characters.');
-      let message = { _id: new ObjectId(), channelId, clientId, senderId: user.id, username: user.username, displayName: user.displayName, text: text.trim(), createdAt: new Date() };
+      if (typeof clientId !== 'string' || !/^[a-zA-Z0-9-]{16,64}$/.test(clientId) || typeof text !== 'string' || (!text.trim()&&!imageId) || text.length > 2000) reject('INVALID', 'Messages must contain 1–2000 characters.');
+      if(imageId!==undefined&&imageId!==null){
+        if(typeof imageId!=='string'||!/^[a-f0-9]{24}$/.test(imageId))reject('INVALID','Invalid image.');
+        const image=await db.collection('media').findOne({_id:new ObjectId(imageId),kind:'chat',ownerId:user.id,channelId});
+        if(!image)reject('FORBIDDEN','Upload your own image in this channel first.');
+      }
+      let message = { _id: new ObjectId(), channelId, clientId, senderId: user.id, username: user.username, displayName: user.displayName, text: text.trim(), imageId:imageId??null, avatarId:user.avatarId??null, createdAt: new Date() };
       try { await messages.insertOne(message); }
       catch (e) {
         if (e.code !== 11000) throw e;
         message = await messages.findOne({ senderId: user.id, clientId });
-        if (message.channelId !== channelId || message.text !== text.trim()) reject('CONFLICT', 'Retry identifier belongs to a different message.');
+        if (message.channelId !== channelId || message.text !== text.trim() || (message.imageId??null)!==(imageId??null)) reject('CONFLICT', 'Retry identifier belongs to a different message.');
       }
       // Persist first. Duplicate retries reuse the saved ID; clients merge by that ID.
       await broadcast(channelId, 'message:created', view(message));

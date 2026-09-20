@@ -44,4 +44,14 @@ describe('ChatService', () => {
   resolve({ok:true,channel:{id:1,name:'old',groupName:'Old'},messages:[message],before:null});
   await pending;expect(service.messages()).toEqual([]);expect(service.channel()).toBe(null);
  });
+ it('sends image-only messages and includes the image in retry identity',async()=>{
+  await join();mock.ack.mockRejectedValueOnce(new Error('timeout'));
+  expect(await service.send('', 'image-one')).toBe(false);
+  const first=mock.ack.mock.calls.at(-1)![1];expect(first.imageId).toBe('image-one');
+  mock.ack.mockRejectedValueOnce(new Error('timeout'));await service.send('', 'image-one');
+  expect(mock.ack.mock.calls.at(-1)![1].clientId).toBe(first.clientId);
+  mock.ack.mockResolvedValueOnce({ok:true,message:{...message,imageId:'image-two'}});await service.send('', 'image-two');
+  expect(mock.ack.mock.calls.at(-1)![1].clientId).not.toBe(first.clientId);
+ });
+
 });
