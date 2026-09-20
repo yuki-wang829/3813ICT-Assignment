@@ -1,3 +1,4 @@
+import {auditWrites,mountAudit} from './audit.js';
 import express from 'express';
 import cors from 'cors';
 import { createHash, randomBytes } from 'node:crypto';
@@ -33,6 +34,8 @@ export function createApp(db) {
     // Do not release on an early client disconnect while the handler still writes.
     previous.then(() => { if (res.destroyed) release(); else next(); });
   });
+
+  app.use(auditWrites(db));
 
   app.post('/api/register', async (req, res) => {
     const username = clean(req.body.username), displayName = clean(req.body.displayName);
@@ -72,6 +75,7 @@ export function createApp(db) {
   app.get('/api/me', (req, res) => res.json({...publicDocument(req.user),age:req.user.age ?? null}));
   app.post('/api/logout', async (req, res) => { await sessions.deleteOne({ _id: req.sessionId }); res.sendStatus(204); });
 
+  mountAudit(app, db);
   mountAgeRules(app, db);
   mountRequests(app, db);
 

@@ -62,6 +62,7 @@ Sign in, open Channels, then Open chat on a channel you belong to. Use a second 
 
 ## Documentation
 
+- [Super Admin audit log](docs/Phase2-Audit-Log.md)
 - [Phase 2 implementation and API](Phase2.md)
 - [Socket.IO events and demonstration](docs/Phase2-Sockets.md)
 - [MongoDB milestone and demonstration](docs/Phase2-MongoDB.md)

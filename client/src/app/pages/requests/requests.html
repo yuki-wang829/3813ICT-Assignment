@@ -1,6 +1,6 @@
 <header class="requests-header">
   <a class="brand" routerLink="/dashboard">YuxinChat</a>
-  <nav aria-label="Requests navigation"><a routerLink="/groups">Groups</a><a routerLink="/channels">Channels</a><a routerLink="/dashboard">Home</a></nav>
+  <nav aria-label="Requests navigation"><a routerLink="/groups">Groups</a><a routerLink="/channels">Channels</a><a routerLink="/dashboard">Home</a>@if(user()?.role === 'super-admin'){<a routerLink="/audit">Audit log</a>}</nav>
 </header>
 <main class="requests-main">
   <div class="page-heading"><div><p class="eyebrow">YOUR COMMUNITY</p><h1>Requests</h1><p>Propose a change, follow its progress, or review requests assigned to you.</p></div>

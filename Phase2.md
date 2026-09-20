@@ -176,3 +176,13 @@ approval, administrator protection, permanent email bans and recoverable cleanup
 earlier direct user deletion and member-removal API rows. These legacy operations now return 403.
 Latest validation: 39 backend tests, 29 frontend tests and production build passed. A dedicated
 filterable audit-log page and other final rubric items remain outstanding.
+
+
+## Super Administrator audit log — 20 September 2026
+
+The [audit-log page and API](docs/Phase2-Audit-Log.md) now support operation-type and UTC date
+filters, newest-first ordering and paginated history, with server and route authorization. Records
+cover the documented successful account and administration operations from this release onward.
+42 backend tests, 31 frontend tests and production build passed. See the linked document for
+logging coverage and non-transactional persistence limits. Images, profile privacy, group themes,
+online roster and final end-to-end evidence remain outstanding.
