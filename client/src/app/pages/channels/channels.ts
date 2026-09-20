@@ -19,6 +19,7 @@ type UserRole =
   | 'user';
 
 interface CurrentUser {
+  age?: number | null;
   username: string;
   displayName: string;
   role: UserRole;
@@ -33,6 +34,7 @@ interface ChatUser {
 }
 
 interface ChatGroup {
+  minimumAge?: number;
   admins: string[];
   id: number;
   name: string;
@@ -256,203 +258,6 @@ export class Channels implements OnInit {
       });
   }
 
-  addMember(
-    channel: ChatChannel
-  ): void {
-
-    this.clearMessages();
-
-    if (!this.canManageChannels(channel.groupId)) {
-
-      this.errorMessage =
-        'You do not have permission to manage channel members.';
-
-      return;
-    }
-
-    const username =
-      this.selectedUsers[
-        channel.id
-      ];
-
-    if (!username) {
-
-      this.errorMessage =
-        'Please select a user to add.';
-
-      return;
-    }
-
-    if (
-      channel.members.includes(
-        username
-      )
-    ) {
-
-      this.errorMessage =
-        'This user is already a member of the channel.';
-
-      return;
-    }
-
-    const group =
-      this.groups.find(
-        (item) =>
-          item.id === channel.groupId
-      );
-
-    if (
-      !group ||
-      !group.members.includes(
-        username
-      )
-    ) {
-
-      this.errorMessage =
-        'The user must be a member of the group before joining this channel.';
-
-      return;
-    }
-
-    const memberData = {
-      username,
-      action: 'add'
-    };
-
-    this.http
-      .put<ChatChannel>(
-        `${this.channelsApiUrl}/${channel.id}/members`,
-        memberData
-      )
-      .subscribe({
-
-        next: (updatedChannel) => {
-
-          this.channels =
-            this.channels.map(
-              (item) =>
-                item.id ===
-                updatedChannel.id
-                  ? {
-                      ...updatedChannel,
-                      members:
-                        updatedChannel.members ?? []
-                    }
-                  : item
-            );
-
-          this.selectedUsers[
-            channel.id
-          ] = '';
-
-          this.successMessage =
-            'User added to the channel successfully.';
-
-          this.cdr.markForCheck();
-        },
-
-        error: (error) => {
-
-          console.error(
-            'Unable to add channel member:',
-            error
-          );
-
-          if (
-            error.error &&
-            error.error.message
-          ) {
-
-            this.errorMessage =
-              error.error.message;
-
-          } else {
-
-            this.errorMessage =
-              'Unable to add the user to the channel.';
-          }
-
-          this.cdr.markForCheck();
-        }
-
-      });
-  }
-
-  removeMember(
-    channel: ChatChannel,
-    username: string
-  ): void {
-
-    this.clearMessages();
-
-    if (!this.canManageChannels(channel.groupId)) {
-
-      this.errorMessage =
-        'You do not have permission to manage channel members.';
-
-      return;
-    }
-
-    const memberData = {
-      username,
-      action: 'remove'
-    };
-
-    this.http
-      .put<ChatChannel>(
-        `${this.channelsApiUrl}/${channel.id}/members`,
-        memberData
-      )
-      .subscribe({
-
-        next: (updatedChannel) => {
-
-          this.channels =
-            this.channels.map(
-              (item) =>
-                item.id ===
-                updatedChannel.id
-                  ? {
-                      ...updatedChannel,
-                      members:
-                        updatedChannel.members ?? []
-                    }
-                  : item
-            );
-
-          this.successMessage =
-            'User removed from the channel successfully.';
-
-          this.cdr.markForCheck();
-        },
-
-        error: (error) => {
-
-          console.error(
-            'Unable to remove channel member:',
-            error
-          );
-
-          if (
-            error.error &&
-            error.error.message
-          ) {
-
-            this.errorMessage =
-              error.error.message;
-
-          } else {
-
-            this.errorMessage =
-              'Unable to remove the user from the channel.';
-          }
-
-          this.cdr.markForCheck();
-        }
-
-      });
-  }
-
   deleteChannel(
     channel: ChatChannel
   ): void {
@@ -559,29 +364,10 @@ export class Channels implements OnInit {
       !!this.groups.find(g => g.id === groupId)?.admins?.includes(this.currentUser?.username ?? ''));
   }
 
-  getAvailableUsers(
-    channel: ChatChannel
-  ): ChatUser[] {
-
-    const group =
-      this.groups.find(
-        (item) =>
-          item.id === channel.groupId
-      );
-
-    if (!group) {
-      return [];
-    }
-
-    return this.users.filter(
-      (user) =>
-        group.members.includes(
-          user.username
-        ) &&
-        !channel.members.includes(
-          user.username
-        )
-    );
+  canOpenChat(group: ChatGroup): boolean {
+    const age = this.currentUser?.age;
+    return group.members.includes(this.currentUser?.username ?? '') &&
+      (!(group.minimumAge ?? 0) || (typeof age === 'number' && age >= group.minimumAge!));
   }
 
   getDisplayName(

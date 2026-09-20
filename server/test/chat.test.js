@@ -31,8 +31,10 @@ after(async()=>{for(const s of sockets)s.disconnect();if(chat)await chat.close()
 
 test('socket rejects unauthenticated handshake and non-member history',async()=>{
  await assert.rejects(connect('invalid'),/sign in/);
- assert.equal((await emit(b,'channel:join',{channelId:4})).code,'FORBIDDEN');
- assert.equal((await emit(b,'channel:history',{channelId:4})).code,'FORBIDDEN');
+ await db.collection('groups').insertOne({id:900,name:'private',nameKey:'private',members:['yuxin'],admins:['yuxin'],joinRequests:[]});
+ await db.collection('channels').insertOne({id:900,groupId:900,name:'private',nameKey:'private',members:['user1']});
+ assert.equal((await emit(b,'channel:join',{channelId:900})).code,'FORBIDDEN');
+ assert.equal((await emit(b,'channel:history',{channelId:900})).code,'FORBIDDEN');
 });
 test('two users receive saved messages; sender identity cannot be forged',async()=>{
  assert.equal((await emit(a,'channel:join',{channelId:1})).ok,true);
@@ -64,7 +66,7 @@ test('history paginates without overlap and remains after reconnection',async()=
 });
 test('revocation blocks sending, history and future live deliveries',async()=>{
  const revoked=once(b,'access:revoked');
- await db.collection('channels').updateOne({id:1},{$pull:{members:'user1'}});await chat.revalidate();await revoked;
+ await db.collection('groups').updateOne({id:1},{$pull:{members:'user1'}});await chat.revalidate();await revoked;
  assert.equal((await emit(b,'message:send',{channelId:1,clientId:randomUUID(),text:'blocked'})).code,'FORBIDDEN');
  assert.equal((await emit(b,'channel:history',{channelId:1})).code,'FORBIDDEN');
  let leaked=false;b.on('message:created',()=>{leaked=true;});
@@ -72,4 +74,24 @@ test('revocation blocks sending, history and future live deliveries',async()=>{
  assert.equal(leaked,false);
  await db.collection('sessions').deleteMany({userId:3});
  assert.equal((await emit(b,'channel:history',{channelId:1})).code,'UNAUTHORIZED');
+});
+
+test('group membership grants every channel; raising the age limit revokes active chat and history',async()=>{
+ await db.collection('users').updateOne({username:'groupadmin'},{$set:{age:30}});
+ await db.collection('users').updateOne({username:'user1'},{$set:{age:17}});
+ await db.collection('groups').insertOne({id:901,name:'Age chat',nameKey:'age chat',members:['groupadmin','user1'],admins:['groupadmin'],minimumAge:0,joinRequests:[]});
+ await db.collection('channels').insertOne({id:901,groupId:901,name:'inherited',nameKey:'inherited',members:[]});
+ const user=await connect(await login('user1','user123'));
+ assert.equal((await emit(user,'channel:join',{channelId:901})).ok,true);
+ const adminToken=await login('groupadmin','group123');
+ const revoked=once(user,'access:revoked');
+ const response=await fetch(url+'/api/groups/901/minimum-age',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:`Bearer ${adminToken}`},body:JSON.stringify({minimumAge:18})});
+ assert.equal(response.status,200);await revoked;
+ assert.equal((await emit(user,'channel:history',{channelId:901})).code,'FORBIDDEN');
+ assert.equal((await emit(user,'message:send',{channelId:901,text:'blocked',clientId:randomUUID()})).code,'FORBIDDEN');
+ // Stored age is checked independently of cleanup, including legacy unknown ages.
+ await db.collection('groups').updateOne({id:901},{$addToSet:{members:'user1'}});
+ assert.equal((await emit(user,'channel:join',{channelId:901})).code,'FORBIDDEN');
+ await db.collection('users').updateOne({username:'user1'},{$unset:{age:''}});
+ assert.equal((await emit(user,'channel:join',{channelId:901})).code,'FORBIDDEN');
 });

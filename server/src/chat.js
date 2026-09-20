@@ -1,4 +1,5 @@
 import { Server } from 'socket.io';
+import { eligibleAge } from './age-rules.js';
 import { ObjectId } from 'mongodb';
 import { createHash } from 'node:crypto';
 const reject = (code, message) => { throw Object.assign(new Error(message), { code }); };
@@ -20,9 +21,9 @@ export async function attachChat(server, db) {
   async function access(socket, channelId) {
     if (!Number.isSafeInteger(channelId) || channelId < 1) reject('INVALID', 'Invalid channel.');
     const user = await identity(socket);
-    const channel = await db.collection('channels').findOne({ id: channelId, members: user.username });
+    const channel = await db.collection('channels').findOne({ id: channelId });
     const group = channel && await db.collection('groups').findOne({ id: channel.groupId, members: user.username });
-    if (!group) reject('FORBIDDEN', 'You must be a member of this channel and its group.');
+    if (!group || !eligibleAge(user, group)) reject('FORBIDDEN', 'You must belong to the parent group and meet its minimum age.');
     return { user, channel, group };
   }
   // Check recipients against live database state, not stale room membership.

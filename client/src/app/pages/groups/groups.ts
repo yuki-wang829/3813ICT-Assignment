@@ -18,6 +18,7 @@ type UserRole =
   | 'user';
 
 interface CurrentUser {
+  age?: number | null;
   username: string;
   displayName: string;
   role: UserRole;
@@ -34,6 +35,7 @@ interface ChatUser {
 interface JoinRequest { username: string; status: 'pending' | 'approved' | 'rejected'; requestedAt: string; reviewedBy?: string; reviewedAt?: string; }
 
 interface ChatGroup {
+  minimumAge?: number;
   admins: string[];
   id: number;
   name: string;
@@ -66,6 +68,9 @@ export class Groups implements OnInit {
 
   successMessage = '';
   errorMessage = '';
+  age: number | null = null;
+  ageBusy = false;
+  ageLimits: Record<number,number> = {};
   pendingGroups = new Set<number>();
 
   private readonly usersApiUrl =
@@ -89,9 +94,30 @@ export class Groups implements OnInit {
       return;
     }
 
+    this.http.get<{age:number|null}>('http://localhost:3000/api/me').subscribe({next: user => {this.age=user.age;this.cdr.markForCheck();},error: () => {this.errorMessage='Unable to load your age.';this.cdr.markForCheck();}});
     this.loadUsers();
     this.loadGroups();
     this.http.get<typeof this.channels>('http://localhost:3000/api/channels').subscribe({ next: channels => { this.channels = channels; this.cdr.markForCheck(); }, error: () => { this.errorMessage = 'Unable to load channels.'; this.cdr.markForCheck(); } });
+  }
+
+  /** Self-reported age is private; a reduction may remove ineligible memberships. */
+  saveAge(): void {
+    if (this.ageBusy) return;
+    this.ageBusy=true; this.clearMessages();
+    this.http.put<{age:number;removedFrom:string[]}>('http://localhost:3000/api/me/age',{age:this.age}).subscribe({
+      next: result => {this.ageBusy=false;this.age=result.age;this.successMessage=result.removedFrom.length ? `Age saved. Removed from: ${result.removedFrom.join(', ')}.` : 'Age saved.';this.loadGroups();this.cdr.markForCheck();},
+      error: e => {this.ageBusy=false;this.errorMessage=e.error?.message || 'Unable to save age.';this.cdr.markForCheck();}
+    });
+  }
+
+  /** The server removes under-age members and preserves an eligible administrator. */
+  saveMinimumAge(group: ChatGroup): void {
+    if (!this.isAssignedAdmin(group) || this.pendingGroups.has(group.id)) return;
+    this.pendingGroups.add(group.id);this.clearMessages();
+    this.http.put<{removedCount:number}>(`${this.groupsApiUrl}/${group.id}/minimum-age`,{minimumAge:this.ageLimits[group.id] ?? group.minimumAge ?? 0}).subscribe({
+      next: result => {this.pendingGroups.delete(group.id);this.successMessage=`Age limit saved. ${result.removedCount} ineligible members removed.`;this.loadGroups();this.cdr.markForCheck();},
+      error: e => {this.pendingGroups.delete(group.id);this.errorMessage=e.error?.message || 'Unable to change age limit.';this.cdr.markForCheck();}
+    });
   }
 
   /** Reload persisted decisions when returning to this page or after another user acts. */

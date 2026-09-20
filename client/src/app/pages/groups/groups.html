@@ -208,6 +208,11 @@
       }
 
 
+      <section class="create-card" aria-label="Your age">
+        <h3>Your age</h3><p>Age-restricted groups require your self-reported age. Updating it may remove you from groups you no longer qualify for.</p>
+        <div class="form-group"><label for="profile-age">Age in whole years</label><input id="profile-age" type="number" min="0" max="120" step="1" [(ngModel)]="age"></div>
+        <button class="secondary-button" [disabled]="ageBusy || age === null" (click)="saveAge()">Save my age</button>
+      </section>
       <p class="request-panel"><a class="primary-button" routerLink="/requests">Requests and approvals</a></p>
 
       <section class="groups-section">
@@ -305,6 +310,15 @@
                     </div>
                   } @empty { <p class="empty-members">No pending requests.</p> }
                 </section>
+              }
+              <p>Minimum age: {{group.minimumAge || 0}}</p>
+              @if (isAssignedAdmin(group)) {
+                <div class="form-group"><label [for]="'min-age-' + group.id">Minimum age for {{group.name}}</label>
+                  <input [id]="'min-age-' + group.id" type="number" min="0" max="120" step="1"
+                    [ngModel]="ageLimits[group.id] ?? group.minimumAge ?? 0" (ngModelChange)="ageLimits[group.id]=$event">
+                </div>
+                <p>Saving removes members below this age, including administrators. An eligible administrator must remain.</p>
+                <button class="secondary-button" [disabled]="pendingGroups.has(group.id)" (click)="saveMinimumAge(group)">Save age limit</button>
               }
               <section class="group-channels" aria-label="Group channels">
                 <h5>Channels in {{ group.name }}</h5>

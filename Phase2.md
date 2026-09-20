@@ -22,7 +22,7 @@ All `/api` endpoints except login and registration require `Authorization: Beare
 
 | Method | Endpoint | Input | Success | Permission |
 |---|---|---|---|---|
-| POST | /api/register | username, displayName, email, password | 201 safe user | Public; role forced to user |
+| POST | /api/register | username, displayName, email, password, age | 201 safe user | Public; role forced to user |
 | POST | /api/login | username, password | 200 success, token, user | Public |
 | GET | /api/me | none | 200 safe current user | Authenticated |
 | POST | /api/logout | empty object | 204 | Authenticated; invalidates current token |
@@ -139,3 +139,15 @@ design. This supersedes older direct creation/deletion API rows above. Latest ve
 29 backend tests, 26 frontend tests and production build pass; a real browser walkthrough verified
 pending submission through approval and new-group display. Group age/colour fields are stored,
 but enforcement/theme inheritance and remaining specification gaps are not yet completed.
+
+
+## Age and inherited channel access — 20 September 2026
+
+Registration requires a self-reported whole-number age (0–120). Users can update their own age,
+and assigned group administrators can change the minimum age. Joining, approval and chat access
+check current eligibility; increasing the threshold removes ineligible members while retaining
+at least one eligible administrator. Every eligible group member has access to every child channel;
+separate channel member editing is disabled. These rules supersede earlier channel-membership
+statements and API rows. See [contracts, verification and limitations](docs/Phase2-Age-and-Channel-Access.md).
+Latest verification: 33 backend tests, 27 frontend tests and production build passed.
+Theme inheritance, images, moderation and the remaining audit items are still pending.

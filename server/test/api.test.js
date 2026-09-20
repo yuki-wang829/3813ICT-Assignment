@@ -42,7 +42,7 @@ test('anonymous and invalid logins are rejected', async () => {
  assert.equal((await request('/login','POST',{username:'yuxin',password:'wrong'})).status,401);
 });
 test('self-registration forces user role and hashes password, then permits login', async () => {
- const data={username:'newuser',displayName:'New User',email:'new@example.com',password:'password123',role:'super-admin'};
+ const data={age:25,username:'newuser',displayName:'New User',email:'new@example.com',password:'password123',role:'super-admin'};
  const result=await request('/register','POST',data);
  assert.equal(result.status,201); assert.equal(result.body.role,'user'); assert.equal(result.body.password,undefined);
  const stored=await db.collection('users').findOne({username:'newuser'});
@@ -66,11 +66,12 @@ test('channel requires existing parent; membership requires parent membership; r
  assert.ok(g.members.includes('yuxin'));
  const c=await fixtureChannel({name:'topic',description:'test',groupId:g.id});
  assert.equal(c.groupId,g.id);
- assert.equal((await request(`/channels/${c.id}/members`,'PUT',{username:'user1',action:'add'},admin)).status,400);
+ assert.equal((await request(`/channels/${c.id}/members`,'PUT',{username:'user1',action:'add'},admin)).status,403);
  assert.equal((await request(`/groups/${g.id}/members`,'PUT',{username:'ghost',action:'add'},admin)).status,400);
  await request(`/groups/${g.id}/requests`,'POST',{},member);
  await request(`/groups/${g.id}/requests/user1`,'PUT',{action:'approve'},admin);
- assert.equal((await request(`/channels/${c.id}/members`,'PUT',{username:'user1',action:'add'},admin)).status,200);
+ assert.equal((await request(`/channels/${c.id}/members`,'PUT',{username:'user1',action:'add'},admin)).status,403);
+ assert.ok((await request('/channels','GET',undefined,member)).body.find(x=>x.id===c.id).members.includes('user1'));
  await request(`/groups/${g.id}/members`,'PUT',{username:'user1',action:'remove'},admin);
  assert.ok(!(await request('/channels','GET',undefined,admin)).body.find(x=>x.id===c.id).members.includes('user1'));
  assert.equal((await request(`/groups/${g.id}`,'DELETE',undefined,admin)).status,403);
@@ -133,7 +134,7 @@ test('pending requests survive a server restart and can be reviewed afterwards',
 
 
 test('unique indexes reject concurrent registrations and hide internal fields', async () => {
- const data={username:'concurrent',displayName:'Concurrent',email:'concurrent@example.com',password:'TestPass123'};
+ const data={age:25,username:'concurrent',displayName:'Concurrent',email:'concurrent@example.com',password:'TestPass123'};
  const results=await Promise.all(Array.from({length:5},()=>request('/register','POST',data)));
  assert.equal(results.filter(r=>r.status===201).length,1);
  assert.equal(results.filter(r=>r.status===409).length,4);
@@ -158,7 +159,7 @@ test('migration is repeatable without overwriting existing data and hashes fixtu
 });
 
 test('deleting users cleans memberships, requests and sessions; IDs are not reused', async () => {
- const data={username:'deleteme',displayName:'Delete Me',email:'delete@example.com',password:'TestPass123'};
+ const data={age:25,username:'deleteme',displayName:'Delete Me',email:'delete@example.com',password:'TestPass123'};
  const user=(await request('/register','POST',data)).body;
  const token=(await request('/login','POST',data)).body.token;
  const group=await fixtureGroup({name:'Delete cascade',description:'test'});
@@ -260,3 +261,38 @@ async function fixtureChannel(details) {
  await db.collection('channels').insertOne(channel);
  return channel;
 }
+
+test('ages are validated at registration, private in directories, and editable only for the session owner', async () => {
+ for (const age of [undefined,null,-1,121,18.5,'18']) {
+  const result=await request('/register','POST',{username:'age-invalid',displayName:'Age',email:'age-invalid@example.com',password:'TestPass123',age});
+  assert.equal(result.status,400);
+ }
+ assert.equal((await request('/me/age','PUT',{age:30,username:'user1'},groupAdmin)).status,200);
+ assert.equal((await db.collection('users').findOne({username:'groupadmin'})).age,30);
+ assert.equal((await db.collection('users').findOne({username:'user1'})).age,undefined);
+ assert.equal((await request('/me','GET',undefined,groupAdmin)).body.age,30);
+ assert.ok((await request('/users','GET',undefined,groupAdmin)).body.every(user=>user.age===undefined));
+});
+
+test('age limits remove ineligible members, protect eligible administrators and recheck pending applications',async()=>{
+ const memberToken=(await request('/login','POST',{username:'user1',password:'user123'})).body.token;
+ await request('/me/age','PUT',{age:17},memberToken);
+ const group=await fixtureGroup({name:'Age rules',description:'test'});
+ await db.collection('groups').updateOne({id:group.id},{$set:{members:['groupadmin','user1'],admins:['groupadmin'],minimumAge:0}});
+ assert.equal((await request(`/groups/${group.id}/minimum-age`,'PUT',{minimumAge:18},memberToken)).status,403);
+ const updated=await request(`/groups/${group.id}/minimum-age`,'PUT',{minimumAge:18},groupAdmin);
+ assert.equal(updated.status,200);assert.equal(updated.body.removedCount,1);
+ assert.deepEqual((await db.collection('groups').findOne({id:group.id})).members,['groupadmin']);
+ assert.equal((await request(`/groups/${group.id}/requests`,'POST',{},memberToken)).status,403);
+ assert.equal((await request(`/groups/${group.id}/minimum-age`,'PUT',{minimumAge:31},groupAdmin)).status,409);
+ assert.equal((await request('/me/age','PUT',{age:17},groupAdmin)).status,409);
+ assert.equal((await db.collection('users').findOne({username:'groupadmin'})).age,30);
+ await request('/me/age','PUT',{age:18},memberToken);
+ assert.equal((await request(`/groups/${group.id}/requests`,'POST',{},memberToken)).status,201);
+ await request('/me/age','PUT',{age:17},memberToken);
+ assert.equal((await request(`/groups/${group.id}/requests/user1`,'PUT',{action:'approve'},groupAdmin)).status,409);
+ await request('/me/age','PUT',{age:18},memberToken);
+ assert.equal((await request(`/groups/${group.id}/requests/user1`,'PUT',{action:'approve'},groupAdmin)).status,200);
+ await request('/me/age','PUT',{age:17},memberToken);
+ assert.ok(!(await db.collection('groups').findOne({id:group.id})).members.includes('user1'));
+});

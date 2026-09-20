@@ -16,6 +16,7 @@ import { forkJoin } from 'rxjs';
 import { ChatService } from '../../core/chat';
 import { SessionUser } from '../../core/auth';
 interface Group {
+  minimumAge?:number;
   id: number;
   name: string;
   members: string[];
@@ -77,8 +78,8 @@ export class Chat {
       .subscribe({
         next: ({ user, groups, channels }) => {
           this.user.set(user);
-          this.groups.set(groups.filter((g) => g.members.includes(user.username)));
-          this.channels.set(channels.filter((c) => c.members.includes(user.username)));
+          this.groups.set(groups.filter((g) => g.members.includes(user.username) && (!(g.minimumAge ?? 0) || (typeof user.age === 'number' && user.age >= g.minimumAge!))));
+          this.channels.set(channels.filter((c) => this.groups().some(g => g.id === c.groupId)));
           this.directoryLoading.set(false);
         },
         error: () => {

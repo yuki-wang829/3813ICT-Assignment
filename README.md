@@ -43,7 +43,7 @@ Check the connection: `mongosh "mongodb://127.0.0.1:27017" --quiet --eval 'db.ru
 | Group Admin | groupadmin | group123 |
 | Standard User | user1 | user123 |
 
-Users register themselves. Standard users request group membership and wait for approval. Channel members must belong to the parent group.
+Users register themselves. Standard users request group membership and wait for approval. Eligible group members automatically access every channel in that group. Registration requires a self-reported age; existing accounts can enter their age on Groups. Restricted groups require an eligible recorded age. See [age rules and channel access](docs/Phase2-Age-and-Channel-Access.md).
 
 ## Tests
 

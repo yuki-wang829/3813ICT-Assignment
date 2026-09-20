@@ -4,6 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { hashPassword, matchesPassword } from './passwords.js';
 import { nextId, publicDocument } from './database.js';
 import { mountRequests } from './requests.js';
+import { validAge, eligibleAge, mountAgeRules } from './age-rules.js';
 
 const clean = value => typeof value === 'string' ? value.trim() : '';
 const tokenHash = token => createHash('sha256').update(token).digest('hex');
@@ -40,7 +41,8 @@ export function createApp(db) {
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
         typeof password !== 'string' || password.length < 8 || password.length > 128)
       fail(400, 'Use a 3-30 character username, display name, valid email and an 8-128 character password.');
-    const user = { id: await nextId(db, 'users'), username, usernameKey: username.toLowerCase(), displayName, email, password: hashPassword(password), role: 'user' };
+    if (!validAge(req.body.age)) fail(400, 'Enter your age as a whole number from 0 to 120.');
+    const user = { age:req.body.age, id: await nextId(db, 'users'), username, usernameKey: username.toLowerCase(), displayName, email, password: hashPassword(password), role: 'user' };
     await users.insertOne(user);
     res.status(201).json(publicDocument(user));
   });
@@ -51,7 +53,7 @@ export function createApp(db) {
       return res.status(401).json({ success: false, message: 'Incorrect username or password.' });
     const token = randomBytes(32).toString('hex');
     await sessions.insertOne({ _id: tokenHash(token), userId: user.id, expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000) });
-    res.json({ success: true, token, user: publicDocument(user) });
+    res.json({ success: true, token, user: {...publicDocument(user),age:user.age ?? null} });
   });
 
   app.use('/api', async (req, res, next) => {
@@ -65,14 +67,16 @@ export function createApp(db) {
     if (!req.user) fail(401, 'Account no longer exists.');
     next();
   });
-  app.get('/api/me', (req, res) => res.json(publicDocument(req.user)));
+  app.get('/api/me', (req, res) => res.json({...publicDocument(req.user),age:req.user.age ?? null}));
   app.post('/api/logout', async (req, res) => { await sessions.deleteOne({ _id: req.sessionId }); res.sendStatus(204); });
 
+  mountAgeRules(app, db);
   mountRequests(app, db);
 
   app.post('/api/groups/:id/requests', async (req, res) => {
     const group = await groups.findOne({ id: Number(req.params.id) });
     if (!group) fail(404, 'Group not found.');
+    if (!eligibleAge(req.user, group)) fail(403, `This group requires a self-reported age of at least ${group.minimumAge}. Update your age in Groups.`);
     const username = req.user.username;
     if (group.members.includes(username)) fail(409, 'You are already a member of this group.');
     if (group.joinRequests.some(r => r.username === username && r.status === 'pending')) fail(409, 'Your request is already awaiting approval.');
@@ -107,7 +111,9 @@ export function createApp(db) {
     const request = group.joinRequests.find(r => r.username === req.params.username);
     if (!request) fail(404, 'Join request not found.');
     if (request.status !== 'pending') fail(409, 'This request has already been reviewed. Refresh the list.');
-    if (!await users.findOne({ username: request.username })) fail(404, 'The requesting account no longer exists.');
+    const applicant = await users.findOne({ username: request.username });
+    if (!applicant) fail(404, 'The requesting account no longer exists.');
+    if (action === 'approve' && !eligibleAge(applicant, group)) fail(409, 'The applicant does not meet the current group age limit.');
     const update = { $set: {
       'joinRequests.$.status': action === 'approve' ? 'approved' : 'rejected',
       'joinRequests.$.reviewedBy': req.user.username,
@@ -153,7 +159,9 @@ export function createApp(db) {
     if (!group.admins.includes(req.user.username)) fail(403, 'Only an administrator assigned to this group can change its administrators.');
     const {username, action} = req.body;
     if (typeof username !== 'string' || !['promote', 'demote'].includes(action)) fail(400, 'Choose a member and promote or demote.');
-    if (!group.members.includes(username) || !await users.findOne({username})) fail(400, 'The user must be an existing group member.');
+    const target = await users.findOne({username});
+    if (!group.members.includes(username) || !target) fail(400, 'The user must be an existing group member.');
+    if (action === 'promote' && !eligibleAge(target, group)) fail(400, 'The member must meet the group age limit.');
     let result;
     if (action === 'promote') {
       result = await groups.findOneAndUpdate({id}, {$addToSet:{admins:username}}, {returnDocument:'after'});
@@ -177,6 +185,7 @@ export function createApp(db) {
     if (action === 'add') {
       const user = await users.findOne({ username });
       if (!user) fail(400, 'User does not exist.');
+      if (!eligibleAge(user, existing)) fail(403, 'The user does not meet the group age limit.');
       if (user.role === 'user') fail(403, 'Standard Users must request to join. Approve their request instead.');
     }
     const group = await groups.findOneAndUpdate({ id }, action === 'add' ? { $addToSet: { members: username } } : { $pull: { members: username } }, { returnDocument: 'after' });
@@ -186,19 +195,19 @@ export function createApp(db) {
   });
   app.delete('/api/groups/:id', (req, res) => fail(403, 'Submit a group deletion request instead.'));
 
-  app.get('/api/channels', async (req, res) => res.json((await channels.find().sort({ id: 1 }).toArray()).map(publicDocument)));
-  app.post('/api/channels', (req, res) => fail(403, 'Submit a channel proposal instead.'));
-  app.put('/api/channels/:id/members', async (req, res) => {
-    const channel = await channels.findOne({ id: Number(req.params.id) });
-    if (!channel) fail(404, 'Channel not found.');
-    const { username, action } = req.body;
-    if (typeof username !== 'string' || !['add', 'remove'].includes(action)) fail(400, 'Invalid member action.');
-    if (action === 'add') {
-      const group = await groups.findOne({ id: channel.groupId, members: username });
-      if (!group || !await users.findOne({ username })) fail(400, 'The user must belong to the parent group before joining its channel.');
-    }
-    res.json(publicDocument(await channels.findOneAndUpdate({ id: channel.id }, action === 'add' ? { $addToSet: { members: username } } : { $pull: { members: username } }, { returnDocument: 'after' })));
+  // Channel access inherits the parent membership; legacy channel.members is no longer authority.
+  app.get('/api/channels', async (req, res) => {
+    const parents = new Map((await groups.find().toArray()).map(g => [g.id,g]));
+    const ages = new Map((await users.find({}, {projection:{username:1,age:1}}).toArray()).map(u => [u.username,u]));
+    const rows = await channels.find().sort({id:1}).toArray();
+    res.json(rows.map(channel => {
+      const parent = parents.get(channel.groupId);
+      const members = parent?.members.filter(name => ages.has(name) && eligibleAge(ages.get(name),parent)) ?? [];
+      return {...publicDocument(channel),members};
+    }));
   });
+  app.post('/api/channels', (req, res) => fail(403, 'Submit a channel proposal instead.'));
+  app.put('/api/channels/:id/members', (req, res) => fail(403, 'Channel access follows group membership. Manage members in the parent group.'));
   app.delete('/api/channels/:id', async (req, res) => {
     const channel = await channels.findOne({ id: Number(req.params.id) });
     if (!channel) fail(404, 'Channel not found.');

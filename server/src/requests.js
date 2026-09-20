@@ -1,5 +1,6 @@
 import { ObjectId } from 'mongodb';
 import { nextId } from './database.js';
+import { eligibleAge } from './age-rules.js';
 
 const clean = value => typeof value === 'string' ? value.trim() : '';
 const fail = (status, message) => { throw Object.assign(new Error(message), {status}); };
@@ -63,6 +64,8 @@ export function mountRequests(app, db) {
             typeof details.themeColor !== 'string' || !/^#[a-fA-F0-9]{6}$/.test(details.themeColor)) fail(400, 'Supply a minimum age from 0–120 and a valid colour.');
       }
     }
+    if (type === 'group-create' && !eligibleAge(req.user, details)) fail(403, 'Your age must meet the proposed group limit. Update your age in Groups first.');
+    if (type === 'channel-create' && !eligibleAge(req.user, group)) fail(403, 'Your age must meet the group limit.');
     const row = {_id:new ObjectId(), type, requester:req.user.username, ...(group ? {groupId,groupName:group.name} : {}),
       details, status:'pending', requestedAt:new Date(),
       activeKey:JSON.stringify([type, req.user.username, groupId ?? null, type === 'group-delete' ? '' : details.name.toLowerCase()])};
@@ -86,7 +89,9 @@ export function mountRequests(app, db) {
     }
     const parent = row.groupId && await groups.findOne({id:row.groupId});
     if (row.status === 'pending') {
-      if (!await users.findOne({username:row.requester})) fail(409, 'The requester no longer exists. Reject this request.');
+      const requester = await users.findOne({username:row.requester});
+      if (!requester) fail(409, 'The requester no longer exists. Reject this request.');
+      if (row.type !== 'group-delete' && !eligibleAge(requester, row.type === 'group-create' ? row.details : parent ?? {})) fail(409, 'The requester no longer meets the age limit. Reject this request.');
       if (row.type !== 'group-create' && (!parent || !(row.type === 'group-delete' ? parent.admins : parent.members).includes(row.requester))) fail(409, 'The requester is no longer eligible. Reject this request.');
       if (row.type !== 'group-delete') {
         const collection = row.type === 'group-create' ? groups : channels;

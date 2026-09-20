@@ -44,6 +44,6 @@ export async function nextId(db, name) {
   return counter.value;
 }
 
-export function publicDocument({ _id, usernameKey, nameKey, password, ...document }) {
+export function publicDocument({ _id, usernameKey, nameKey, password, age, ...document }) {
   return document;
 }

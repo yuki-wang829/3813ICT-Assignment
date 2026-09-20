@@ -101,12 +101,12 @@
 
           @if (isStandardUser()) {
             <p>
-              View available YuxinChat channels and their members.
+              Group members can use every channel when they meet the group age limit.
             </p>
           } @else {
             <p>
-              Create channels and assign users to communication
-              channels within each group.
+              Propose channels and manage communication within each group.
+              Channel access follows group membership and its age limit.
             </p>
           }
         </div>
@@ -240,8 +240,10 @@
                     </div>
 
                     <div class="channel-actions">
-                    @if (channel.members.includes(currentUser?.username || '') && group.members.includes(currentUser?.username || '')) {
+                    @if (canOpenChat(group)) {
                       <a class="primary-button" [routerLink]="['/chat', channel.id]">Open chat</a>
+                    } @else {
+                      <a routerLink="/groups">Join the group and check its minimum age to chat</a>
                     }
                     @if (canManageChannels(group.id)) {
                       <button
@@ -265,7 +267,7 @@
 
                     <div class="member-heading">
                       <strong>
-                        Channel Members
+                        Group members with channel access
                       </strong>
 
                       <span>
@@ -307,91 +309,21 @@
 
                           </div>
 
-                          @if (canManageChannels(group.id)) {
-                            <button
-                              class="remove-member-button"
-                              type="button"
-                              (click)="
-                                removeMember(
-                                  channel,
-                                  username
-                                )
-                              "
-                            >
-                              Remove
-                            </button>
-                          }
+
 
                         </div>
 
                       } @empty {
 
                         <div class="empty-members">
-                          No users have been assigned to this channel.
+                          This group has no members.
                         </div>
 
                       }
 
                     </div>
 
-                    @if (canManageChannels(group.id)) {
-
-                      <div class="add-member-form">
-
-                        <select
-                          [attr.aria-label]="'Add member to ' + channel.name"
-                          [name]="
-                            'channelMember' + channel.id
-                          "
-                          [(ngModel)]="
-                            selectedUsers[channel.id]
-                          "
-                        >
-
-                          <option value="">
-                            Select group member
-                          </option>
-
-                          @for (
-                            user of getAvailableUsers(channel);
-                            track user.id
-                          ) {
-
-                            <option
-                              [value]="user.username"
-                            >
-                              {{ user.displayName }}
-                              -
-                              {{ getRoleLabel(user.role) }}
-                            </option>
-
-                          }
-
-                        </select>
-
-                        <button
-                          class="add-member-button"
-                          type="button"
-                          [disabled]="
-                            getAvailableUsers(channel).length === 0
-                          "
-                          (click)="addMember(channel)"
-                        >
-                          Add Member
-                        </button>
-
-                      </div>
-
-                      @if (
-                        getAvailableUsers(channel).length === 0
-                      ) {
-                        <p class="member-note">
-                          All available group members are already
-                          assigned to this channel.
-                        </p>
-                      }
-
-                    }
+                    <p class="member-note">All eligible group members can use every channel. Manage membership in Groups.</p>
 
                   </div>
 

@@ -16,6 +16,7 @@ before(async()=>{
  process.env.MONGODB_DB=`yuxinchat_test_${randomUUID().replaceAll('-','')}`;
  ({db,client}=await connectDatabase());
  await migrateJson(db,fileURLToPath(new URL('../data',import.meta.url)));
+ await db.collection('users').updateMany({},{$set:{age:25}});
  server=createApp(db).listen(0,'127.0.0.1');await once(server,'listening');port=server.address().port;
  root=(await call('/login','POST',{username:'yuxin',password:'yuxin666'})).body.token;
  member=(await call('/login','POST',{username:'user1',password:'user123'})).body.token;
@@ -119,4 +120,12 @@ test('creation validates full proposal details and paginates history without ove
  const second=(await call(`/requests?scope=mine&before=${first.nextCursor}`)).body;
  assert.equal(first.items.length,30);assert.ok(second.items.length>0);
  assert.ok(second.items.every(item=>!first.items.some(previous=>previous.id===item.id)));
+});
+
+test('group proposals cannot exceed requester age and approval rechecks changed ages',async()=>{
+ assert.equal((await call('/requests','POST',{...proposal('Too old'),minimumAge:26})).status,403);
+ const row=(await call('/requests','POST',{...proposal('Age recheck'),minimumAge:25})).body;
+ assert.equal((await call('/me/age','PUT',{age:24})).status,200);
+ assert.equal((await call(`/requests/${row.id}`,'PUT',{action:'approve'},root)).status,409);
+ assert.equal(await db.collection('groups').countDocuments({name:'Age recheck'}),0);
 });
