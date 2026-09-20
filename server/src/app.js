@@ -80,8 +80,8 @@ export function createApp(db) {
     const username = req.user.username;
     if (group.members.includes(username)) fail(409, 'You are already a member of this group.');
     if (group.joinRequests.some(r => r.username === username && r.status === 'pending')) fail(409, 'Your request is already awaiting approval.');
-    const request = { username, status: 'pending', requestedAt: new Date().toISOString() };
-    await groups.updateOne({ id: group.id }, { $set: { joinRequests: [...group.joinRequests.filter(r => r.username !== username), request] } });
+    const request = { requestId: randomBytes(16).toString('hex'), username, status: 'pending', requestedAt: new Date().toISOString() };
+    await groups.updateOne({ id: group.id }, { $set: { joinRequests: [...group.joinRequests, request] } });
     res.status(201).json(request);
   });
 
@@ -108,14 +108,18 @@ export function createApp(db) {
     if (!group) fail(404, 'Group not found.');
     const { action } = req.body;
     if (!['approve', 'reject'].includes(action)) fail(400, 'Choose approve or reject.');
-    const request = group.joinRequests.find(r => r.username === req.params.username);
+    const request = [...group.joinRequests].reverse().find(r => r.username === req.params.username);
     if (!request) fail(404, 'Join request not found.');
     if (request.status !== 'pending') fail(409, 'This request has already been reviewed. Refresh the list.');
+    if (req.body.requestId && req.body.requestId !== request.requestId) fail(409, 'A newer application exists. Refresh the list.');
+    const reason = clean(req.body.reason);
+    if (action === 'reject' && (!reason || reason.length > 500)) fail(400, 'Enter a rejection reason of 1 to 500 characters.');
     const applicant = await users.findOne({ username: request.username });
     if (!applicant) fail(404, 'The requesting account no longer exists.');
     if (action === 'approve' && !eligibleAge(applicant, group)) fail(409, 'The applicant does not meet the current group age limit.');
     const update = { $set: {
       'joinRequests.$.status': action === 'approve' ? 'approved' : 'rejected',
+      'joinRequests.$.reason': action === 'reject' ? reason : '',
       'joinRequests.$.reviewedBy': req.user.username,
       'joinRequests.$.reviewedAt': new Date().toISOString(),
     } };

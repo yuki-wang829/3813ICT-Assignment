@@ -108,12 +108,12 @@ test('rejection does not add membership, supports resubmission and related Group
  await request(`/groups/${g.id}/members`,'PUT',{username:'groupadmin',action:'add'},admin);
  assert.equal((await request(`/groups/${g.id}/admins`,'PUT',{username:'groupadmin',action:'promote'},admin)).status,200);
  await request(`/groups/${g.id}/requests`,'POST',{},member);
- const rejected = await request(`/groups/${g.id}/requests/user1`,'PUT',{action:'reject'},groupAdmin);
+ const rejected = await request(`/groups/${g.id}/requests/user1`,'PUT',{action:'reject',reason:'Please review the group guidelines.'},groupAdmin);
  assert.equal(rejected.status,200); assert.ok(!rejected.body.members.includes('user1'));
  assert.equal(rejected.body.joinRequests[0].status,'rejected');
  assert.equal((await request(`/groups/${g.id}/requests`,'POST',{},member)).status,201);
  const approved=await request(`/groups/${g.id}/requests/user1`,'PUT',{action:'approve'},groupAdmin);
- assert.equal(approved.status,200); assert.equal(approved.body.joinRequests.length,1);
+ assert.equal(approved.status,200); assert.equal(approved.body.joinRequests.length,2);
  assert.equal(approved.body.members.filter(u=>u==='user1').length,1);
  assert.equal((await request('/groups/999999/requests','POST',{},member)).status,404);
 });
@@ -295,4 +295,26 @@ test('age limits remove ineligible members, protect eligible administrators and 
  assert.equal((await request(`/groups/${group.id}/requests/user1`,'PUT',{action:'approve'},groupAdmin)).status,200);
  await request('/me/age','PUT',{age:17},memberToken);
  assert.ok(!(await db.collection('groups').findOne({id:group.id})).members.includes('user1'));
+});
+
+
+test('membership rejection requires a reason, preserves history and rejects stale review IDs', async () => {
+ const member = (await request('/login','POST',{username:'user1',password:'user123'})).body.token;
+ const g = await fixtureGroup({name:'Membership history',description:'test'});
+ const first = await request(`/groups/${g.id}/requests`,'POST',{},member);
+ for (const reason of ['', '   ', 'x'.repeat(501)]) {
+  assert.equal((await request(`/groups/${g.id}/requests/user1`,'PUT',{action:'reject',reason},admin)).status,400);
+ }
+ const rejected = await request(`/groups/${g.id}/requests/user1`,'PUT',{action:'reject',reason:'  Read the rules first.  ',requestId:first.body.requestId},admin);
+ assert.equal(rejected.body.joinRequests[0].reason,'Read the rules first.');
+ const second = await request(`/groups/${g.id}/requests`,'POST',{},member);
+ assert.notEqual(first.body.requestId,second.body.requestId);
+ assert.equal((await request(`/groups/${g.id}/requests/user1`,'PUT',{action:'approve',requestId:first.body.requestId},admin)).status,409);
+ const approved = await request(`/groups/${g.id}/requests/user1`,'PUT',{action:'approve',requestId:second.body.requestId},admin);
+ assert.equal(approved.status,200);
+ assert.deepEqual(approved.body.joinRequests.map(r=>r.status),['rejected','approved']);
+ const own = (await request('/groups','GET',undefined,member)).body.find(item=>item.id===g.id);
+ assert.equal(own.joinRequests.length,2);
+ const other = (await request('/groups','GET',undefined,groupAdmin)).body.find(item=>item.id===g.id);
+ assert.equal(other.joinRequests.length,0);
 });

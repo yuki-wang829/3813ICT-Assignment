@@ -304,12 +304,25 @@
                     <div class="request-item">
                       <div><strong>{{ getDisplayName(request.username) }}</strong><span>&#64;{{ request.username }} · Awaiting approval</span></div>
                       <div class="request-actions">
+                        <label [for]="'reason-' + group.id + '-' + request.username">Rejection reason</label>
+                        <input [id]="'reason-' + group.id + '-' + request.username" maxlength="500" [(ngModel)]="rejectionReasons[group.id + ':' + request.username]" placeholder="Required when rejecting">
                         <button class="primary-button" type="button" [disabled]="pendingGroups.has(group.id)" [attr.aria-label]="'Approve ' + request.username + ' for ' + group.name" (click)="reviewRequest(group, request.username, 'approve')">Approve</button>
                         <button class="danger-button" type="button" [disabled]="pendingGroups.has(group.id)" [attr.aria-label]="'Reject ' + request.username + ' for ' + group.name" (click)="reviewRequest(group, request.username, 'reject')">Reject</button>
                       </div>
                     </div>
                   } @empty { <p class="empty-members">No pending requests.</p> }
                 </section>
+              }
+              @if (group.joinRequests?.length) {
+                <details class="request-panel"><summary>Membership request history</summary>
+                  @for (request of group.joinRequests; track $index) {
+                    <p><strong>{{request.username}} · {{request.status}}</strong><br>
+                      Requested: {{request.requestedAt}}
+                      @if (request.reviewedAt) { <br>Reviewed: {{request.reviewedAt}} by {{request.reviewedBy}} }
+                      @if (request.reason) { <br>Reason: {{request.reason}} }
+                    </p>
+                  }
+                </details>
               }
               <p>Minimum age: {{group.minimumAge || 0}}</p>
               @if (isAssignedAdmin(group)) {

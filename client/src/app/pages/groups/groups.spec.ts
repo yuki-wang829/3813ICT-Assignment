@@ -62,6 +62,7 @@ describe('Group membership approval', () => {
   });
   it('shows a stale-decision error and re-enables controls', () => {
     component.currentUser = {username:'yuxin', displayName:'Admin', role:'super-admin'};
+    component.rejectionReasons['91:applicant'] = 'Please review our guidelines.';
     component.reviewRequest(group(), 'applicant', 'reject');
     http.expectOne('http://localhost:3000/api/groups/91/requests/applicant').flush({message:'Already reviewed. Refresh the list.'},{status:409,statusText:'Conflict'});
     expect(component.errorMessage).toContain('Refresh'); expect(component.pendingGroups.size).toBe(0);
@@ -83,6 +84,18 @@ describe('Group membership approval', () => {
     http.expectOne('http://localhost:3000/api/groups/91/admins').flush({message:'Promote a replacement first.'},{status:409,statusText:'Conflict'});
     expect(component.pendingGroups.size).toBe(0);
     expect(component.errorMessage).toContain('replacement');
+  });
+
+  it('requires a rejection reason before submitting and preserves the latest request view', () => {
+    component.currentUser = {username:'yuxin',displayName:'Admin',role:'super-admin'};
+    component.reviewRequest(group(),'applicant','reject');
+    http.expectNone('http://localhost:3000/api/groups/91/requests/applicant');
+    expect(component.errorMessage).toContain('reason');
+    const item = {...group(),joinRequests:[
+      {username:'yuxin',status:'rejected' as const,requestedAt:'old'},
+      {username:'yuxin',status:'pending' as const,requestedAt:'new'}
+    ]};
+    expect(component.myRequest(item)?.status).toBe('pending');
   });
 
 });

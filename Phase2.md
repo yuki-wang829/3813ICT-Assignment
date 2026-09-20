@@ -151,3 +151,19 @@ separate channel member editing is disabled. These rules supersede earlier chann
 statements and API rows. See [contracts, verification and limitations](docs/Phase2-Age-and-Channel-Access.md).
 Latest verification: 33 backend tests, 27 frontend tests and production build passed.
 Theme inheritance, images, moderation and the remaining audit items are still pending.
+
+
+## Membership request history — 20 September 2026
+
+Reapplying appends a new record instead of replacing earlier decisions. Groups displays a
+collapsible history with status, submission/review time, reviewer and rejection reason. A rejection
+requires a trimmed reason of 1–500 characters. New records have a random requestId; the client
+includes it when reviewing, and a mismatched ID returns 409. Legacy requests without IDs remain
+reviewable; API callers omitting the optional ID act on the latest pending application.
+Only the applicant and authorized reviewers can see their relevant history through GET /api/groups.
+Approval state and membership remain an atomic single-document update. Older overwritten records
+cannot be recovered; histories remain embedded in groups and are removed with group/account cleanup,
+so this is not an independent permanent audit log. Pagination and retention limits remain future work.
+Verification: 34 backend tests, 28 frontend tests and production build passed. Added checks cover
+required rejection reasons, preserved history, privacy, stale review IDs and latest-request display.
+No new browser walkthrough is claimed for this milestone.

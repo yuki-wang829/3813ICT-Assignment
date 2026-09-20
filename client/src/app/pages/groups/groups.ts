@@ -32,7 +32,7 @@ interface ChatUser {
   displayName: string;
 }
 
-interface JoinRequest { username: string; status: 'pending' | 'approved' | 'rejected'; requestedAt: string; reviewedBy?: string; reviewedAt?: string; }
+interface JoinRequest { requestId?: string; reason?: string; username: string; status: 'pending' | 'approved' | 'rejected'; requestedAt: string; reviewedBy?: string; reviewedAt?: string; }
 
 interface ChatGroup {
   minimumAge?: number;
@@ -124,8 +124,10 @@ export class Groups implements OnInit {
   refreshGroups(): void { this.clearMessages(); this.loadGroups(); }
 
   /** A non-member sees only their own application status. */
+  rejectionReasons: Record<string, string> = {};
+
   myRequest(group: ChatGroup): JoinRequest | undefined {
-    return group.joinRequests?.find(request => request.username === this.currentUser?.username);
+    return [...(group.joinRequests ?? [])].reverse().find(request => request.username === this.currentUser?.username);
   }
 
   /** Review only pending applications in a group the current administrator manages. */
@@ -139,7 +141,7 @@ export class Groups implements OnInit {
     this.clearMessages(); this.pendingGroups.add(group.id);
     this.http.post<JoinRequest>(`${this.groupsApiUrl}/${group.id}/requests`, {}).subscribe({
       next: request => {
-        group.joinRequests = [...(group.joinRequests ?? []).filter(r => r.username !== request.username), request];
+        group.joinRequests = [...(group.joinRequests ?? []), request];
         this.pendingGroups.delete(group.id);
         this.successMessage = `Request sent to ${group.name}. An administrator must approve it before you become a member.`;
         this.cdr.markForCheck();
@@ -151,8 +153,12 @@ export class Groups implements OnInit {
   /** Record an administrator's decision and replace membership with the server response. */
   reviewRequest(group: ChatGroup, username: string, action: 'approve' | 'reject'): void {
     if (!this.canManageMembers(group) || this.pendingGroups.has(group.id)) return;
-    this.clearMessages(); this.pendingGroups.add(group.id);
-    this.http.put<ChatGroup>(`${this.groupsApiUrl}/${group.id}/requests/${encodeURIComponent(username)}`, { action }).subscribe({
+    this.clearMessages();
+    const reason = (this.rejectionReasons[group.id + ':' + username] ?? '').trim();
+    if (action === 'reject' && (!reason || reason.length > 500)) { this.errorMessage = 'Enter a rejection reason of 1 to 500 characters.'; return; }
+    const requestId = this.pendingRequests(group).find(r => r.username === username)?.requestId;
+    this.pendingGroups.add(group.id);
+    this.http.put<ChatGroup>(`${this.groupsApiUrl}/${group.id}/requests/${encodeURIComponent(username)}`, { action, ...(requestId ? {requestId} : {}), ...(action === 'reject' ? {reason} : {}) }).subscribe({
       next: updated => {
         this.groups = this.groups.map(g => g.id === updated.id ? updated : g);
         this.pendingGroups.delete(group.id);
