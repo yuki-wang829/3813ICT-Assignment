@@ -3,6 +3,7 @@ import cors from 'cors';
 import { createHash, randomBytes } from 'node:crypto';
 import { hashPassword, matchesPassword } from './passwords.js';
 import { nextId, publicDocument } from './database.js';
+import { mountRequests } from './requests.js';
 
 const clean = value => typeof value === 'string' ? value.trim() : '';
 const tokenHash = token => createHash('sha256').update(token).digest('hex');
@@ -66,6 +67,8 @@ export function createApp(db) {
   });
   app.get('/api/me', (req, res) => res.json(publicDocument(req.user)));
   app.post('/api/logout', async (req, res) => { await sessions.deleteOne({ _id: req.sessionId }); res.sendStatus(204); });
+
+  mountRequests(app, db);
 
   app.post('/api/groups/:id/requests', async (req, res) => {
     const group = await groups.findOne({ id: Number(req.params.id) });
@@ -140,13 +143,7 @@ export function createApp(db) {
     const all = await groups.find().sort({ id: 1 }).toArray();
     res.json(all.map(group => ({ ...publicDocument(group), joinRequests: group.joinRequests.filter(r => manage(req.user, group) || r.username === req.user.username) })));
   });
-  app.post('/api/groups', async (req, res) => {
-    const name = clean(req.body.name), description = clean(req.body.description);
-    if (!name || name.length > 80 || !description || description.length > 500) fail(400, 'Group name and description are required.');
-    const group = { id: await nextId(db, 'groups'), name, nameKey: name.toLowerCase(), description, members: [req.user.username], admins: [req.user.username], joinRequests: [] };
-    await groups.insertOne(group);
-    res.status(201).json(publicDocument(group));
-  });
+  app.post('/api/groups', (req, res) => fail(403, 'Submit a group creation request instead.'));
   // Only an explicitly assigned administrator can change this group's administrators.
   // The conditional pull keeps at least one administrator even under competing requests.
   app.put('/api/groups/:id/admins', async (req, res) => {
@@ -187,23 +184,10 @@ export function createApp(db) {
     if (action === 'remove') await channels.updateMany({ groupId: id }, { $pull: { members: username } });
     res.json(publicDocument(group));
   });
-  app.delete('/api/groups/:id', async (req, res) => {
-    const group = await groups.findOne({ id: Number(req.params.id) });
-    if (!group) fail(404, 'Group not found.');
-    if (group.name === 'General Community') fail(400, 'The General Community group cannot be deleted.');
-    await groups.deleteOne({ id: group.id });
-    await channels.deleteMany({ groupId: group.id });
-    res.json({ message: 'Group deleted successfully.' });
-  });
+  app.delete('/api/groups/:id', (req, res) => fail(403, 'Submit a group deletion request instead.'));
 
   app.get('/api/channels', async (req, res) => res.json((await channels.find().sort({ id: 1 }).toArray()).map(publicDocument)));
-  app.post('/api/channels', async (req, res) => {
-    const name = clean(req.body.name), description = clean(req.body.description), groupId = Number(req.body.groupId);
-    if (!name || name.length > 80 || !description || description.length > 500 || !Number.isSafeInteger(groupId) || groupId < 1) fail(400, 'Channel name, description and group are required.');
-    const channel = { id: await nextId(db, 'channels'), name, nameKey: name.toLowerCase(), description, groupId, members: [] };
-    await channels.insertOne(channel);
-    res.status(201).json(publicDocument(channel));
-  });
+  app.post('/api/channels', (req, res) => fail(403, 'Submit a channel proposal instead.'));
   app.put('/api/channels/:id/members', async (req, res) => {
     const channel = await channels.findOne({ id: Number(req.params.id) });
     if (!channel) fail(404, 'Channel not found.');
@@ -224,7 +208,7 @@ export function createApp(db) {
   });
   app.get('/', (req, res) => res.send('YuxinChat server is running with MongoDB.'));
   app.use((error, req, res, next) => {
-    if (error.code === 11000) return res.status(409).json({ message: 'Username, email or name already exists.' });
+    if (error.code === 11000) return res.status(409).json({ message: 'Username, email, name or pending request already exists.' });
     const status = error.status || 500;
     if (status === 500) console.error('Database request failed:', error.name);
     res.status(status).json({ message: error.type === 'entity.parse.failed' ? 'Invalid JSON request.' : status < 500 ? error.message : 'Unable to complete the request. Please try again.' });

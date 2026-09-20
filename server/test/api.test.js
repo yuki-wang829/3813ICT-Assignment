@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { mkdtemp, readFile, writeFile, cp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { connectDatabase } from '../src/database.js';
+import { connectDatabase, nextId } from '../src/database.js';
 import { migrateJson } from '../src/migration.js';
 import { createApp } from '../src/app.js';
 import { ensureGroupAdmins } from '../src/group-admins.js';
@@ -62,9 +62,9 @@ test('group administrators cannot manage unrelated groups', async () => {
 });
 test('channel requires existing parent; membership requires parent membership; removal cascades', async () => {
  assert.equal((await request('/channels','POST',{name:'orphan',description:'test',groupId:99999},admin)).status,404);
- const g=(await request('/groups','POST',{name:'Integration group',description:'test'},admin)).body;
+ const g=await fixtureGroup({name:'Integration group',description:'test'});
  assert.ok(g.members.includes('yuxin'));
- const c=(await request('/channels','POST',{name:'topic',description:'test',groupId:g.id},admin)).body;
+ const c=await fixtureChannel({name:'topic',description:'test',groupId:g.id});
  assert.equal(c.groupId,g.id);
  assert.equal((await request(`/channels/${c.id}/members`,'PUT',{username:'user1',action:'add'},admin)).status,400);
  assert.equal((await request(`/groups/${g.id}/members`,'PUT',{username:'ghost',action:'add'},admin)).status,400);
@@ -73,8 +73,7 @@ test('channel requires existing parent; membership requires parent membership; r
  assert.equal((await request(`/channels/${c.id}/members`,'PUT',{username:'user1',action:'add'},admin)).status,200);
  await request(`/groups/${g.id}/members`,'PUT',{username:'user1',action:'remove'},admin);
  assert.ok(!(await request('/channels','GET',undefined,admin)).body.find(x=>x.id===c.id).members.includes('user1'));
- await request(`/groups/${g.id}`,'DELETE',undefined,admin);
- assert.ok(!(await request('/channels','GET',undefined,admin)).body.some(x=>x.id===c.id));
+ assert.equal((await request(`/groups/${g.id}`,'DELETE',undefined,admin)).status,403);
 });
 test('role updates are protected and logout invalidates the token', async () => {
  assert.equal((await request('/users/1/role','PUT',{role:'user'},admin)).status,400);
@@ -84,7 +83,7 @@ test('role updates are protected and logout invalidates the token', async () => 
 });
 
 test('request stays pending and private until an authorized administrator approves it', async () => {
- const g = (await request('/groups','POST',{name:'Approval workflow',description:'Membership requires approval'},admin)).body;
+ const g = await fixtureGroup({name:'Approval workflow',description:'Membership requires approval'});
  const submit = await request(`/groups/${g.id}/requests`,'POST',{username:'yuxin'},member);
  assert.equal(submit.status,201); assert.equal(submit.body.username,'user1'); assert.equal(submit.body.status,'pending');
  assert.equal((await request(`/groups/${g.id}/requests`,'POST',{},member)).status,409);
@@ -104,7 +103,7 @@ test('request stays pending and private until an authorized administrator approv
 });
 
 test('rejection does not add membership, supports resubmission and related Group Admin approval', async () => {
- const g = (await request('/groups','POST',{name:'Rejection workflow',description:'test'},admin)).body;
+ const g = await fixtureGroup({name:'Rejection workflow',description:'test'});
  await request(`/groups/${g.id}/members`,'PUT',{username:'groupadmin',action:'add'},admin);
  assert.equal((await request(`/groups/${g.id}/admins`,'PUT',{username:'groupadmin',action:'promote'},admin)).status,200);
  await request(`/groups/${g.id}/requests`,'POST',{},member);
@@ -119,7 +118,7 @@ test('rejection does not add membership, supports resubmission and related Group
 });
 
 test('pending requests survive a server restart and can be reviewed afterwards', async () => {
- const g=(await request('/groups','POST',{name:'Restart workflow',description:'test'},admin)).body;
+ const g=await fixtureGroup({name:'Restart workflow',description:'test'});
  await request(`/groups/${g.id}/requests`,'POST',{},member);
  await stop();
  await client.close();
@@ -162,7 +161,7 @@ test('deleting users cleans memberships, requests and sessions; IDs are not reus
  const data={username:'deleteme',displayName:'Delete Me',email:'delete@example.com',password:'TestPass123'};
  const user=(await request('/register','POST',data)).body;
  const token=(await request('/login','POST',data)).body.token;
- const group=(await request('/groups','POST',{name:'Delete cascade',description:'test'},admin)).body;
+ const group=await fixtureGroup({name:'Delete cascade',description:'test'});
  await request(`/groups/${group.id}/requests`,'POST',{},token);
  await request(`/groups/${group.id}/requests/deleteme`,'PUT',{action:'approve'},admin);
  assert.equal((await request(`/users/${user.id}`,'DELETE',undefined,admin)).status,200);
@@ -214,7 +213,7 @@ test('group administrators promote locally, transfer control and preserve the la
  assert.equal((await request('/groups/1/admins','PUT',{username:'groupadmin',action:'demote'},groupAdmin)).status,409);
  assert.equal((await request('/groups/1/admins','PUT',{username:'ghost',action:'promote'},groupAdmin)).status,400);
  assert.equal((await request('/groups/1/admins','PUT',{username:'user1',action:'promote'},groupAdmin)).status,200);
- assert.equal((await request('/channels','POST',{groupId:1,name:'local-authority',description:'test'},memberToken)).status,201);
+ assert.equal((await request('/groups/1/requests/unknown','PUT',{action:'approve'},memberToken)).status,404);
  assert.equal((await request('/channels','POST',{groupId:2,name:'no-authority',description:'test'},memberToken)).status,403);
  assert.equal((await request('/users/3','DELETE',undefined,admin)).status,409);
  assert.equal((await request('/groups/1/members','PUT',{username:'user1',action:'remove'},groupAdmin)).status,409);
@@ -249,3 +248,15 @@ test('legacy assignments migrate once and invalid groups do not trigger partial 
   assert.deepEqual((await target.collection('groups').findOne({id:1})).admins,['member']);
  } finally { await target.dropDatabase(); }
 });
+
+// Seed unrelated API test fixtures directly; public creation now requires a separate request.
+async function fixtureGroup(details) {
+ const group = {id:await nextId(db,'groups'),...details,nameKey:details.name.toLowerCase(),members:['yuxin'],admins:['yuxin'],joinRequests:[]};
+ await db.collection('groups').insertOne(group);
+ return group;
+}
+async function fixtureChannel(details) {
+ const channel = {id:await nextId(db,'channels'),...details,nameKey:details.name.toLowerCase(),members:[]};
+ await db.collection('channels').insertOne(channel);
+ return channel;
+}

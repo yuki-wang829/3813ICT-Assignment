@@ -25,6 +25,9 @@ export async function connectDatabase() {
     await db.collection('channels').createIndex({ groupId: 1, nameKey: 1 }, { unique: true });
     await db.collection('sessions').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
     await db.collection('sessions').createIndex({ userId: 1 });
+    await db.collection('requests').createIndex({activeKey:1}, {unique:true,sparse:true});
+    await db.collection('requests').createIndex({requester:1,_id:-1});
+    await db.collection('requests').createIndex({status:1,type:1,groupId:1,_id:-1});
     await ensureGroupAdmins(db);
     return { client, db };
   } catch (error) {

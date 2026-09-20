@@ -1,0 +1,68 @@
+<header class="requests-header">
+  <a class="brand" routerLink="/dashboard">YuxinChat</a>
+  <nav aria-label="Requests navigation"><a routerLink="/groups">Groups</a><a routerLink="/channels">Channels</a><a routerLink="/dashboard">Home</a></nav>
+</header>
+<main class="requests-main">
+  <div class="page-heading"><div><p class="eyebrow">YOUR COMMUNITY</p><h1>Requests</h1><p>Propose a change, follow its progress, or review requests assigned to you.</p></div>
+    <button class="secondary-button" (click)="refresh()" [disabled]="loading() || busy()">Refresh</button></div>
+  @if (error()) {<p class="error-message" role="alert">{{error()}}</p>}
+  @if (success()) {<p class="success-message" role="status">{{success()}}</p>}
+  @if (loading()) {<p role="status">Loading requests…</p>}
+  @if (user()) {
+    <section class="request-panel" aria-labelledby="submit-heading">
+      <h2 id="submit-heading">Submit a request</h2>
+      <form #proposal="ngForm" (ngSubmit)="submit()">
+        <div class="form-group"><label for="request-type">Request type</label><select id="request-type" name="type" [(ngModel)]="form.type" required>
+          @if (user()?.role !== 'super-admin') {<option value="group-create">Create a group</option><option value="group-delete">Delete a group I administer</option>}
+          <option value="channel-create">Propose a channel</option>
+        </select></div>
+        @if (form.type !== 'group-create') {
+          <div class="form-group"><label for="request-group">Group</label><select id="request-group" name="groupId" [(ngModel)]="form.groupId" required>
+            <option [ngValue]="0" disabled>Choose a group</option>
+            @for (group of eligibleGroups(); track group.id) {<option [ngValue]="group.id">{{group.name}}</option>}
+          </select></div>
+        }
+        @if (form.type === 'group-delete') {
+          <div class="form-group wide"><label for="delete-reason">Why should this group be deleted?</label><textarea id="delete-reason" name="reason" [(ngModel)]="form.reason" required maxlength="500"></textarea></div>
+          <p class="wide">Approval deletes the group and all its channels. Only submit this if the group should be removed.</p>
+        } @else {
+          <div class="form-group"><label for="proposal-name">Proposed name</label><input id="proposal-name" name="name" [(ngModel)]="form.name" required maxlength="80"></div>
+          <div class="form-group wide"><label for="proposal-description">Description</label><textarea id="proposal-description" name="description" [(ngModel)]="form.description" required maxlength="500"></textarea></div>
+          @if (form.type === 'group-create') {
+            <div class="form-group"><label for="minimum-age">Minimum age</label><input id="minimum-age" name="minimumAge" type="number" min="0" max="120" step="1" required [(ngModel)]="form.minimumAge"></div>
+            <div class="form-group"><label for="theme-color">Group colour</label><input id="theme-color" name="themeColor" type="color" required [(ngModel)]="form.themeColor"></div>
+          }
+        }
+        <p class="wide">Requests cannot be cancelled. Another authorised administrator must review your request.</p>
+        <button class="primary-button" type="submit" [disabled]="proposal.invalid || busy() || loading() || (form.type !== 'group-create' && !form.groupId) || (user()?.role === 'super-admin' && form.type !== 'channel-create')">Send request</button>
+      </form>
+    </section>
+  }
+  <div class="request-columns">
+    @for (scope of ['mine', 'review']; track scope) {
+      <section [attr.aria-label]="scope === 'mine' ? 'My requests' : 'Review queue'">
+        <h2>{{scope === 'mine' ? 'My requests' : 'Review queue'}}</h2>
+        @for (row of (scope === 'mine' ? mine() : review()); track row.id) {
+          <article class="request-panel">
+            <div class="request-title"><h3>{{label(row.type)}} · {{row.details.name}}</h3><span class="request-status" [class.pending]="row.status === 'pending'" [class.rejected]="row.status === 'rejected'">{{row.status}}</span></div>
+            <p>{{row.requester}} · {{row.requestedAt | date:'medium'}}</p>
+            @if (row.groupName) {<p>Group: {{row.groupName}}</p>}
+            <p>{{row.details.description || row.details.reason}}</p>
+            @if (row.type === 'group-create') {<p>Minimum age: {{row.details.minimumAge}} · Colour: {{row.details.themeColor}}</p>}
+            @if (row.reason) {<p class="rejection"><strong>Rejection reason:</strong> {{row.reason}}</p>}
+            @if (row.reviewedAt) {<p>Reviewed by {{row.reviewedBy}} · {{row.reviewedAt | date:'medium'}}</p>}
+            @if (scope === 'review') {
+              @if (row.type === 'group-delete') {<p>Approving removes this group and all its channels.</p>}
+              <button class="primary-button" [disabled]="busy() || loading()" (click)="decide(row,'approve')">{{row.status === 'processing' ? 'Resume approval' : 'Approve'}}</button>
+              @if (row.status === 'pending') {
+                <div class="form-group"><label [for]="'reason-' + row.id">Rejection reason</label><textarea [id]="'reason-' + row.id" [(ngModel)]="reasons[row.id]" maxlength="500"></textarea></div>
+                <button class="danger-button" [disabled]="busy() || loading() || !reasons[row.id]?.trim()" (click)="decide(row,'reject')">Reject with reason</button>
+              }
+            }
+          </article>
+        } @empty {<p class="empty-state">{{scope === 'mine' ? 'You have not submitted any requests.' : 'No requests waiting for your review.'}}</p>}
+        @if (scope === 'mine' ? cursors().mine : cursors().review) {<button class="secondary-button" [disabled]="loading() || busy()" (click)="loadMore(scope === 'mine' ? 'mine' : 'review')">Load more</button>}
+      </section>
+    }
+  </div>
+</main>

@@ -208,88 +208,7 @@
       }
 
 
-      @if (isSuperAdmin()) {
-
-        <section class="create-card">
-
-          <div class="section-heading">
-
-            <div>
-
-              <p class="eyebrow">
-                CREATE GROUP
-              </p>
-
-              <h3>
-                Add a new group
-              </h3>
-
-            </div>
-
-            <p>
-              Enter a unique group name and
-              a short description.
-            </p>
-
-          </div>
-
-
-          <form
-            class="group-form"
-            (ngSubmit)="addGroup()"
-          >
-
-            <div class="form-group">
-
-              <label for="groupName">
-                Group name
-              </label>
-
-              <input
-                id="groupName"
-                name="groupName"
-                type="text"
-                placeholder="Enter a group name"
-                [(ngModel)]="newGroup.name"
-              />
-
-            </div>
-
-
-            <div
-              class="form-group description-field"
-            >
-
-              <label
-                for="groupDescription"
-              >
-                Description
-              </label>
-
-              <input
-                id="groupDescription"
-                name="groupDescription"
-                type="text"
-                placeholder="Enter a short group description"
-                [(ngModel)]="newGroup.description"
-              />
-
-            </div>
-
-
-            <button
-              class="primary-button"
-              type="submit"
-            >
-              Create group
-            </button>
-
-          </form>
-
-        </section>
-
-      }
-
+      <p class="request-panel"><a class="primary-button" routerLink="/requests">Requests and approvals</a></p>
 
       <section class="groups-section">
 
@@ -347,20 +266,8 @@
                 </div>
 
 
-                @if (isSuperAdmin()) {
-
-                  <button
-                    class="delete-button"
-                    type="button"
-                    [disabled]="
-                      group.name ===
-                      'General Community'
-                    "
-                    (click)="deleteGroup(group)"
-                  >
-                    Delete
-                  </button>
-
+                @if (isAssignedAdmin(group) && !isSuperAdmin()) {
+                  <a class="secondary-button" routerLink="/requests" [queryParams]="{type:'group-delete',groupId:group.id}">Request deletion</a>
                 }
 
               </div>
@@ -404,7 +311,7 @@
                 @for (channel of getChannels(group.id); track channel.id) {
                   <p><a routerLink="/channels" [queryParams]="{groupId: group.id}"># {{ channel.name }}</a></p>
                 } @empty { <p>No channels yet.</p> }
-                @if (canManageMembers(group)) { <a routerLink="/channels" [queryParams]="{groupId: group.id}">Create or manage channels in this group</a> }
+                @if (canManageMembers(group)) { <a routerLink="/channels" [queryParams]="{groupId: group.id}">View channels and propose a new channel</a> }
               </section>
               <div class="member-summary">
 

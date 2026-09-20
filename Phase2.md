@@ -127,3 +127,15 @@ remaining transitional Super Admin behaviour are documented in
 [Group administrators](docs/Phase2-Group-Administrators.md). This section supersedes the older
 role-edit and member-implies-administrator descriptions above. Latest verification: 22 backend
 and 22 frontend tests pass; production build passes. Request-based creation/deletion is next.
+
+## Specification correction 3 — resource requests (20 September 2026)
+
+Protected `/requests` now supports group creation, group deletion and channel proposals, each
+with server-controlled identity, current-role review checks, rejection reasons and persistent
+history. Direct group/channel creation and group deletion are disabled. A group creation approval
+assigns the requester as its first administrator. Full contracts, diagrams, recovery limitations
+and evidence are in [Resource requests](docs/Phase2-Requests.md) and its linked pre-implementation
+design. This supersedes older direct creation/deletion API rows above. Latest verification:
+29 backend tests, 26 frontend tests and production build pass; a real browser walkthrough verified
+pending submission through approval and new-group display. Group age/colour fields are stored,
+but enforcement/theme inheritance and remaining specification gaps are not yet completed.

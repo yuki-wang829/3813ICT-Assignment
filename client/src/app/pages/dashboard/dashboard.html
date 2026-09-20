@@ -94,6 +94,7 @@
     </aside>
 
     <main class="dashboard-content">
+      <p><a class="primary-button" routerLink="/requests">Requests and approvals</a></p>
       <section class="welcome-section">
         <div>
           <p class="eyebrow">
@@ -245,7 +246,7 @@
                 </h4>
 
                 <p>
-                  Create groups and review membership requests.
+                  Review group proposals and membership requests.
                 </p>
               } @else if (currentUser?.role === 'group-admin') {
                 <h4>
@@ -289,7 +290,7 @@
                 </h4>
 
                 <p>
-                  Create channels and organise communication
+                  Review channel proposals and organise communication
                   within groups.
                 </p>
               } @else {
