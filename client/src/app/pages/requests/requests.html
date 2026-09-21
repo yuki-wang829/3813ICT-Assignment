@@ -26,7 +26,7 @@
         @if (form.type === 'group-ban' || form.type === 'system-ban') {
           <div class="form-group"><label for="report-target">Reported username</label><input id="report-target" name="target" [(ngModel)]="form.target" required maxlength="30"></div>
           <div class="form-group wide"><label for="report-reason">What happened?</label><textarea id="report-reason" name="reason" [(ngModel)]="form.reason" required maxlength="500"></textarea></div>
-          <p class="wide">An independent administrator reviews this report. A group ban is permanent; a system ban deletes the account and permanently blocks its email.</p>
+          <p class="wide">{{form.type === 'group-ban' ? 'Group ban: another assigned administrator of the selected group must review it. Super Admin can review only if assigned to this group. The reporter and reported user cannot approve.' : 'System ban: the Super Admin reviews this report. Approval deletes the account and permanently blocks its email.'}}</p>
         } @else if (form.type === 'group-delete') {
           <div class="form-group wide"><label for="delete-reason">Why should this group be deleted?</label><textarea id="delete-reason" name="reason" [(ngModel)]="form.reason" required maxlength="500"></textarea></div>
           <p class="wide">Approval deletes the group and all its channels. Only submit this if the group should be removed.</p>
@@ -47,11 +47,13 @@
     @for (scope of ['mine', 'review']; track scope) {
       <section [attr.aria-label]="scope === 'mine' ? 'My requests' : 'Review queue'">
         <h2>{{scope === 'mine' ? 'My requests' : 'Review queue'}}</h2>
+        @if (scope === 'review') {<p>Group reports appear here only for assigned administrators of that group. System reports go to Super Admin. Your own reports never appear in your review queue.</p>}
         @for (row of (scope === 'mine' ? mine() : review()); track row.id) {
           <article class="request-panel">
             <div class="request-title"><h3>{{label(row.type)}} · {{row.details.name}}</h3><span class="request-status" [class.pending]="row.status === 'pending'" [class.rejected]="row.status === 'rejected'">{{row.status}}</span></div>
-            <p>{{row.requester}} · {{row.requestedAt | date:'medium'}}</p>
+            <p>Submitted by {{row.requester}} · {{row.requestedAt | date:'medium'}}</p>
             @if (row.groupName) {<p>Group: {{row.groupName}}</p>}
+            @if (row.type === 'group-ban' && row.status === 'pending') {<p>Waiting for another assigned group administrator to review. Super Admin status alone does not grant approval access.</p>}
             <p>{{row.details.description || row.details.reason}}</p>
             @if (row.type === 'group-create') {<p>Minimum age: {{row.details.minimumAge}} · Colour: {{row.details.themeColor}}</p>}
             @if (row.reason) {<p class="rejection"><strong>Rejection reason:</strong> {{row.reason}}</p>}

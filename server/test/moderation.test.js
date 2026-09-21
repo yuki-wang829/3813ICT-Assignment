@@ -112,3 +112,25 @@ test('ban directory pages do not overlap and group records exclude unrelated ban
  assert.equal(a.items.length,30);assert.equal(b.items.length,2);
  assert.deepEqual([...a.items,...b.items].map(x=>x.username),names);
 });
+
+
+test('group-admin reports reach Super Admin only after group assignment, never the reporter queue',async()=>{
+ const target=await register('routing-target');
+ const groupId=991;
+ await db.collection('groups').insertOne({id:groupId,name:'Routing test',members:['groupadmin','yuxin',target.username],admins:['groupadmin'],bannedUsers:[],joinRequests:[],minimumAge:0});
+ const report=await call('/requests','POST',{type:'group-ban',groupId,target:target.username,reason:'Disposable routing test'},manager);
+ assert.equal(report.status,201);
+ const id=report.body.id;
+ const queue=async(token)=>(await call('/requests?scope=review','GET',undefined,token)).body.items;
+ assert.ok(!(await queue(manager)).some(r=>r.id===id));
+ assert.ok(!(await queue(root)).some(r=>r.id===id));
+ assert.equal((await call(`/requests/${id}`,'PUT',{action:'approve'},root)).status,403);
+ await db.collection('groups').updateOne({id:groupId},{$addToSet:{admins:'yuxin'}});
+ assert.ok((await queue(root)).some(r=>r.id===id));
+ assert.equal((await call(`/requests/${id}`,'PUT',{action:'approve'},manager)).status,403);
+ assert.equal((await call(`/requests/${id}`,'PUT',{action:'approve'},root)).status,200);
+ assert.ok(!(await queue(root)).some(r=>r.id===id));
+ assert.equal((await call('/groups/'+groupId+'/requests','POST',{},target.token)).status,403);
+ assert.ok((await call('/groups/'+groupId+'/bans','GET',undefined,root)).body.items.some(r=>r.username===target.username));
+ assert.ok(await db.collection('users').findOne({username:target.username}));
+});

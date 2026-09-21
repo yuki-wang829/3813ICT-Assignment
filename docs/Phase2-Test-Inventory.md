@@ -1,6 +1,6 @@
 # Automated test inventory
 
-Latest verification: 54 backend tests, 42 frontend tests and 14 browser scenario checks. Browser directory checks use explicit historical fixtures; HTTP tests verify actual approvals.
+Latest verification: 55 backend tests, 42 frontend tests and 14 browser scenario checks. Browser directory checks use explicit historical fixtures; HTTP tests verify actual approvals.
 
 ## Backend
 
@@ -61,7 +61,9 @@ Latest verification: 54 backend tests, 42 frontend tests and 14 browser scenario
 | [requests.test.js](../server/test/requests.test.js) | creation validates full proposal details and paginates history without overlap |
 | [requests.test.js](../server/test/requests.test.js) | group proposals cannot exceed requester age and approval rechecks changed ages |
 
-Declarations found: **54**.
+| [moderation.test.js](../server/test/moderation.test.js) | group-admin reports reach Super Admin only after group assignment, never the reporter queue |
+
+Declarations found: **55**.
 
 ## Angular
 

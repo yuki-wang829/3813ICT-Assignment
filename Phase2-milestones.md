@@ -238,3 +238,7 @@ for reproducible commands, isolation/cleanup and remaining acceptance limits.
 ## Group member layout repair — 21 September 2026
 
 Separated member identity, administrator badge and action controls so buttons cannot overflow adjacent group cards. Limited desktop groups to two columns, with one column on narrower screens; report links now use the shared outlined button style. Production build and all 14 browser scenarios passed, including card containment and page overflow assertions at 1512, 1100 and 390 pixels.
+
+## Report review routing clarification — 21 September 2026
+
+Reproduced the live Super Admin empty review queue: General Community had not assigned that account as an administrator. Group-ban approval remains scoped to independent assigned group administrators; system-ban reports go to Super Admin. Added explicit form, pending-report and queue explanations, and labelled the submitting account. Added an isolated HTTP regression for group-admin submission, hidden unassigned Super Admin queue, rejected direct approval, visibility after assignment, no self-review, permanent rejoin denial and retained account. Backend suite: 55 passing tests; production build passed.
