@@ -1,232 +1,208 @@
-# YuxinChat - Phase 2 Working Documentation
+# YuxinChat — Phase 2 implementation documentation
 
-**Name:** Yuxin Wang  
-**Student Number:** s5415967  
-**Workshop:** Wednesday 3:00 PM  
-**Repository:** https://github.com/yuki-wang829/3813ICT-Assignment  
-**Status:** MongoDB and text-chat milestone, 11 September 2026. NOT a completed Phase 2 submission.
+**Name:** Yuxin Wang
+**Student number:** s5415967
+**Workshop:** Wednesday 3:00 PM
+**Repository:** https://github.com/yuki-wang829/3813ICT-Assignment
+**Delivery branch under development:** `phase2/mongodb`
+**Reviewed:** 21 September 2026; code baseline `89fa579`
+**Status:** Implementation and verification documentation; final requirements reconciliation and submission packaging remain open. Identity/workshop details above are retained from the existing project document and should be checked before submission.
 
-See [MongoDB implementation, limitations and demo](docs/Phase2-MongoDB.md) and [current setup](README.md).
+## 1. Overview and specification sources
 
-## Sources and scope
+YuxinChat is a MEAN chat application with Angular 22, Express 5, Node.js, the official MongoDB
+Node.js driver (no Mongoose) and Socket.IO. Users register, request group membership and chat in
+all channels of an eligible group. Assigned group administrators manage their groups; the single
+Super Administrator handles system-level requests and audit review.
 
-Assignment-2026.pdf and the Canvas Phase 2 rubric require Angular 20+, Express, Node.js, MongoDB using the official Node.js driver (no Mongoose), Socket.IO, persistent text/image communication, automated tests and complete documentation. The client briefing and subsequent clarification announcements must still be reconciled before the final requirements are frozen. See [the implementation and completion guide](docs/修改说明与完成计划.md).
+The assignment PDF requires a functioning application, requirements, API documentation, Angular
+architecture, design materials, test methodology and automated-test inventory. The recorded client
+briefing and course updates also define requirements. [The historical audit](docs/Phase2-audit-2026-09-20.md)
+records the rubric and announcements previously inspected. This documentation pass compared source
+code and existing source records; it did not rewatch the client meeting or independently re-read
+live Canvas. It must not be treated as a declaration of complete specification compliance.
 
-## Implemented baseline
+## 2. Requirements and evidence
 
-Self-registration always creates Standard Users. Standard Users must request group membership; an authorized administrator approves or rejects the request before membership changes. Administrators manage existing users. Groups display their child channels; links select the correct parent group in the channel form. Server-side sessions, role checks and parent membership checks protect mutations. Angular route guards verify identity with the server. Dashboard counts load live data. Runtime persistence now uses MongoDB; original JSON is an explicit one-time migration source.
-
-## Current API
-
-All `/api` endpoints except login and registration require `Authorization: Bearer <token>`. Errors use `{ "message": "..." }`; login failure also returns `success: false`. HTTP 400 means invalid input, 401 means unauthenticated, 403 means forbidden, 404 means missing resource, 409 means duplicate registration, duplicate membership requests or already-reviewed decisions. Database failures return 500 rather than falling back to JSON. Duplicate database keys return 409.
-
-| Method | Endpoint | Input | Success | Permission |
-|---|---|---|---|---|
-| POST | /api/register | username, displayName, email, password, age | 201 safe user | Public; role forced to user |
-| POST | /api/login | username, password | 200 success, token, user | Public |
-| GET | /api/me | none | 200 safe current user | Authenticated |
-| POST | /api/logout | empty object | 204 | Authenticated; invalidates current token |
-| GET | /api/users | none | 200 safe users array | Authenticated directory (scope pending briefing) |
-| POST | /api/users | none | 405; use registration | Super Admin; disabled legacy endpoint |
-| PUT | /api/users/:id/role | role | 200 safe updated user | Super Admin; no primary/self role changes |
-| DELETE | /api/users/:id | none | 200 message | Super Admin; no primary/self deletion |
-| POST | /api/groups/:id/requests | empty object; identity from session | 201 pending request | Authenticated non-member |
-| PUT | /api/groups/:id/requests/:username | action: approve/reject | 200 updated group | Super Admin or Group Admin belonging to group |
-| GET | /api/groups | none | 200 groups array | Authenticated |
-| POST | /api/groups | name, description | 201 group; creator included in members | Super Admin |
-| PUT | /api/groups/:id/members | username, action: add/remove (add is administrator accounts only) | 200 group | Super Admin or Group Admin belonging to group |
-| DELETE | /api/groups/:id | none | 200 message | Super Admin; General Community protected |
-| GET | /api/channels | none | 200 channels array | Authenticated |
-| POST | /api/channels | name, description, groupId | 201 channel | Administrator with parent-group access |
-| PUT | /api/channels/:id/members | username, action: add/remove | 200 channel | Administrator with parent-group access |
-| DELETE | /api/channels/:id | none | 200 message | Administrator with parent-group access; main general protected |
-
-Safe user: `{id, username, displayName, email, role}`. Group: `{id, name, description, members: string[], joinRequests?: JoinRequest[]}`. JoinRequest stores username, status (pending/approved/rejected), requestedAt and optional reviewedBy/reviewedAt. Standard Users only receive their own requests in the group listing; reviewers receive the queue for their managed groups. Channel: `{id, name, description, groupId, members: string[]}`. A channel member must exist and belong to the parent group. Removing parent membership clears child memberships. Deletion of users/groups cleans dependent memberships/channels.
-
-## Angular architecture
-
-| Area | Implementation |
-|---|---|
-| Login | Credential submission, error/loading feedback, stores user/token |
-| Register | Public registration, confirmation check, server feedback |
-| Dashboard | Session summary and live API counts |
-| Users | Directory, role updates, deletion |
-| Groups | Group CRUD, application/review state, membership and embedded child-channel links |
-| Channels | Channel CRUD and membership; parent selected from query parameter |
-| core/auth.ts | Shared SessionUser interface, HTTP interceptor and server-verified route guard |
-| app.config.ts | Registers router, HttpClient and interceptor |
-| app.routes.ts | Public login/register; protected dashboard/users/groups/channels |
-
-Domain interfaces currently remain local to existing components. In Phase 2, extract shared models and domain HTTP services rather than duplicating endpoints. Use a dedicated SocketService with connection lifecycle cleanup and signals for selected group/channel and message state.
-
-## MongoDB design — implemented milestone
-
-The official driver connects once at startup. Collections are users, groups, channels, sessions, counters and migrations. Numeric API IDs and immutable username membership references are preserved for frontend compatibility. Internal ObjectIds and normalized index fields are omitted from API responses. Users have unique usernameKey/email indexes; groups have a unique nameKey; channels have a unique groupId/nameKey compound index. Counters allocate monotonically increasing IDs atomically. Sessions store token hashes and an expiresAt TTL index; request-time expiry checks reject stale sessions before TTL deletion.
-
-Migration validates all three JSON files and relationships before importing an empty database, hashes legacy passwords, preserves joinRequests and records completion. It never overwrites an existing populated database. Completed imports may be rerun safely; an interrupted import requires investigation and a fresh target. Stop the JSON API during import.
-
-Group approval updates request state and membership in one atomic document update. Other cross-collection cascades are sequential in a single-process mutation queue, not database transactions; crash atomicity and multi-instance support remain limitations. See the milestone document.
-
-## Socket.IO text chat — implemented milestone
-
-See [full socket events, data, errors and demo](docs/Phase2-Sockets.md). Authenticated channel members can exchange persistent text messages, load history pages and rejoin after reconnecting. Messages are stored before broadcast; unique client identifiers deduplicate retries. Recipient permissions are checked against MongoDB. Angular uses a lazy Chat page and a component-scoped ChatService with signals and cleanup.
-
-## Tests and evidence
-
-Run from `server`: `npm ci && npm test`. Run from `client`: `npm ci`, `npm test -- --watch=false`, and `npm run build`.
-
-| Test | Tool | Coverage |
+| Requirement | Current implementation/evidence | Qualification |
 |---|---|---|
-| API authentication | Node test runner + real HTTP | anonymous requests, invalid login |
-| Registration | Node test runner | forced user role, hashes, duplicates, malformed fields |
-| Authorization | Node test runner | standard-user mutations, unrelated-group administration |
-| Parent/child integrity | Node test runner | missing group, missing user, non-group member, cascades |
-| Role/logout | Node test runner | protected role, revoked session |
-| Registration component | Angular/Vitest/HttpTestingController | confirmation mismatch, no role in request, password clearing, server errors |
-| Existing component smoke tests | Angular/Vitest | creation; required providers supplied; stale starter-title assertion corrected |
-| Browser walkthrough | Interactive browser | registration, login, parent-selected creation, child displayed under group |
+| MEAN with official MongoDB driver | server/src/database.js; migration and real-database tests | Local MongoDB must run; no JSON runtime fallback |
+| Self-registration and login | Register/Login pages, hashed passwords, eight-hour sessions | Age is self-reported; demo credentials are fixtures |
+| One Super Admin | Partial unique index, validated import, API promotion disabled | Direct out-of-band database changes are not protected |
+| Group-scoped administrators | groups.admins, promote/demote, last-admin protection | Some legacy Super Admin exceptions remain; see section 9 |
+| Approval before Standard User joins group | Embedded joinRequests with history/reason; browser walkthrough | Legacy privileged-account assignment still exists |
+| Group/channel proposals and group deletion | /requests workflows and independent approval | Generic requests cannot be self-approved; see separate membership exception |
+| Inherited channel access and age rules | Parent membership/ban/age rechecked on server and sockets | No independent channel membership editing |
+| Editable group/channel details and group colour | Assigned-admin endpoints; inherited channel accent | Directory reload may be needed; active chat metadata updates with roster |
+| Persistent realtime text and images | Mongo messages/media, Socket.IO, two-context E2E | Single-process implementation; no distributed presence |
+| Avatars | Validated upload, protected blob fetch, shared image component | Old/unsent image garbage collection not implemented |
+| Online list and administrator indicators | Account-deduplicated roster and chat badges | Browser and socket tests; historical names stay historical |
+| Private editable profile | Owner-only email/age; username/password edits and recovery | Email fixed; old usernames reserved |
+| Reports and permanent bans | Independent reviews, group ban list, banned-email collection | Target administrators need replacement/demotion first |
+| Filterable audit records | Super Admin page, type/date filters and pagination | Successful allowlisted operations, not every possible event |
+| Responsive and consistent interface | Shared style tokens, bubble chat, 390px browser evidence | Physical devices, full keyboard audit and large datasets remain |
+| Automated testing | 50 backend baseline, 38 frontend, 11 browser scenario checks | Different verification runs; not a claim all were rerun today |
+| Documentation and submission | Current contract, architecture, test inventory, design evidence | Final PDF/raw Markdown package and Canvas receipt remain |
 
-MongoDB milestone: 13 backend test cases passed using an isolated real database; baseline 15 Angular test cases passed; production build passed. Browser walkthrough is a manual/agent-assisted check, **not an automated E2E test suite**. Socket.IO, image and browser E2E tests still need implementation before final submission. Do not claim full rubric testing from these baseline results.
+## 3. Architecture
 
-## Design documents — pending
+```mermaid
+flowchart LR
+  UI[Angular pages and forms] --> HTTP[HttpClient + auth interceptor]
+  UI --> CHAT[Component-scoped ChatService]
+  HTTP --> API[Express routes and authorization]
+  CHAT <-->|Socket.IO| SOCKET[Identity + channel access + delivery]
+  API --> DB[(MongoDB official driver)]
+  SOCKET --> DB
+  API -->|revalidate after mutations| SOCKET
+  MEDIA[MediaImage blob renderer] --> HTTP
+```
 
-Preserve the current visual language and document these updated flows: login -> registration -> login; group directory -> parent-selected channel creation -> group with child channels. Provide desktop and mobile storyboards, then extend with actual chat/history/upload/error states. The original phase1.md references missing storyboard assets; those references are not evidence of delivered images.
+| Route/module | Responsibility |
+|---|---|
+| /login | Credentials, session token storage and errors |
+| /register | Own-account creation; password confirmation and age validation |
+| /dashboard | Identity summary, directory counts and navigation |
+| /users | Super Admin route; identity directory and reports, not direct account deletion |
+| /groups | Directory, join applications/history, admin assignments, details and age rules |
+| /channels | Parent-group presentation, channel editing/deletion, links to proposals/chat |
+| /requests (lazy) | Resource/report submission, own history and eligible review queue |
+| /profile (lazy) | Own profile/password/age edits and avatar upload |
+| /audit (lazy) | Super Admin audit filters and keyset pagination |
+| /chat/:id (lazy) | Conversation navigation, drafts, upload preview, history, responsive composer |
+| core/auth.ts | SessionUser, API-only bearer interceptor, /me-backed navigation guard |
+| core/chat.ts | Socket lifecycle, signals, ack timeout, message-ID merge, retry IDs, online state |
+| core/media-image.ts | Authenticated image blobs, object-URL cleanup, shared avatar fallback, file validation |
+| app.config.ts / app.routes.ts | HttpClient/interceptor, route composition and route-level permissions |
+| styles/theme.css, workspace.css, auth.css | Common tokens, controls, shells, authentication layout |
 
-## Shared styles
+Domain interfaces remain local to several components; there is no separate full domain-service
+layer. HTTP routes are called through HttpClient. ChatService is scoped to its component and closes
+sockets/listeners on destroy. Signals hold chat state; per-channel maps retain drafts/attachments
+while the component remains mounted. Router guards improve UX but server authorization is decisive.
+Tokens are in localStorage in this assignment; this is not an HttpOnly-cookie authentication design.
 
-The global styles.css imports styles/theme.css (tokens and controls), styles/workspace.css (all authenticated layouts) and styles/auth.css (authentication layout). Page CSS files no longer duplicate shared controls. Join requests persist in the MongoDB group document, with request identity and review permission checked server-side; the normal member-assignment endpoint cannot bypass approval for Standard Users. The migration preserves existing requests.
+## 4. Data model and persistence
 
-## Specification correction 1 — single Super Administrator (20 September 2026)
+| Collection | Important fields and relationships |
+|---|---|
+| users | Numeric id; username/usernameKey, displayName, email, scrypt password, role, optional age/avatarId/pendingRename |
+| groups | Numeric id, name/nameKey, description, minimumAge, themeColor; username arrays members/admins/bannedUsers; embedded joinRequests |
+| channels | Numeric id, groupId, name/nameKey, description; legacy stored members not authoritative |
+| sessions | SHA-256 token hash as _id, userId, expiresAt |
+| messages | ObjectId, channelId, senderId, clientId, historical username/displayName, text, imageId, avatarId, isGroupAdmin, createdAt |
+| media | ObjectId, ownerId, kind avatar/chat, optional channelId, WebP binary data/mime, createdAt |
+| requests | ObjectId, type, requester, details, optional groupId/targetId, status, review metadata, recovery intent/resultId |
+| auditLogs | ObjectId, type, actor, occurredAt, resource, optional subject/action/requestType, httpStatus |
+| bannedEmails | Lowercase email as _id, requestId, createdAt; prevents banned account recreation |
+| reservedUsernames | Lowercase handle as _id, owning userId; protects old identity names |
+| counters | Atomic numeric sequence per entity; deleted IDs are not reused |
+| migrations | Import and compatibility migration markers |
 
-Project Update 2 requires exactly one Super Administrator. Public registration still forces
-Standard User. The role endpoint no longer accepts promotion to Super Administrator, and
-existing Super Administrators cannot be deleted or demoted through the API. Protection
-uses the stored role rather than the username. The user-management selector offers no
-Super Administrator promotion.
+Unique indexes cover numeric entity IDs, usernameKey/email, group nameKey, channel groupId/nameKey,
+the Super Admin role (partial), active request keys (sparse) and senderId/clientId. Message history
+has channelId/_id ordering; requests and audit have pagination/filter indexes; sessions have a TTL
+index. Collections also retain MongoDB's unique _id indexes.
 
-A MongoDB partial unique index on `users.role` permits at most one Super Administrator.
-The JSON migration requires exactly one before inserting any records. Together with API
-protection this preserves the singleton for supported application operations; direct
-out-of-band database deletion is outside that guarantee. Existing duplicate administrators
-cause index creation/startup to fail rather than silently changing users. An empty database
-still needs the documented initial migration. Restart the backend to apply the index.
+JSON files under server/data are import fixtures, not live persistence. Migration validates an empty
+target before importing and hashes passwords. A completed migration is repeatable without resetting
+data. An incomplete import requires investigation rather than overwriting live data. Group-admin
+compatibility migration runs at connection startup.
 
-Validation: 20 backend tests and 20 frontend tests pass; production build passes. New
-regressions reject a second administrator at HTTP/database boundaries and reject zero or
-multiple administrators in migration before writes. Group-scoped administrators and the
-remaining requirements in [the audit](docs/Phase2-audit-2026-09-20.md) are still pending.
+HTTP mutations are serialized in one process. Membership decision and member addition share an
+atomic group-document update. Multi-collection changes are not transactions: requests store stable
+processing intent, bans enforce denial before cleanup, and interrupted renames fail closed with
+profile recovery. These recovery paths reduce specific failure risks but do not provide general
+crash atomicity or multi-server coordination. Auditing also has a mutation/insert gap.
 
-## Specification correction 2 — group-scoped administrators (20 September 2026)
+## 5. API and Socket.IO documentation
 
-Groups now have an explicit `admins: string[]` field. Group-management authority reads this
-field instead of the legacy global Group Admin role. Assigned administrators can promote
-members or demote administrators; at least one must remain. Administrator membership removal
-and account deletion require prior replacement/demotion. Global role editing is disabled.
-The new `PUT /api/groups/:id/admins` contract, startup migration policy, UI, verification and
-remaining transitional Super Admin behaviour are documented in
-[Group administrators](docs/Phase2-Group-Administrators.md). This section supersedes the older
-role-edit and member-implies-administrator descriptions above. Latest verification: 22 backend
-and 22 frontend tests pass; production build passes. Request-based creation/deletion is next.
+[Current REST and Socket.IO contract](docs/Phase2-API.md) lists every declared supported route,
+legacy disabled route, inputs, success shapes, permissions, errors, pagination, image encoding,
+Socket.IO commands/events, retry semantics and limits. It supersedes earlier milestone API tables.
+Detailed implementation notes remain available for [requests](docs/Phase2-Requests.md),
+[moderation](docs/Phase2-Moderation.md), [profile](docs/Phase2-Profile.md),
+[images](docs/Phase2-Images.md), [audit](docs/Phase2-Audit-Log.md),
+and [group themes/presence](docs/Phase2-Group-Details-and-Presence.md).
 
-## Specification correction 3 — resource requests (20 September 2026)
+## 6. Design materials
 
-Protected `/requests` now supports group creation, group deletion and channel proposals, each
-with server-controlled identity, current-role review checks, rejection reasons and persistent
-history. Direct group/channel creation and group deletion are disabled. A group creation approval
-assigns the requester as its first administrator. Full contracts, diagrams, recovery limitations
-and evidence are in [Resource requests](docs/Phase2-Requests.md) and its linked pre-implementation
-design. This supersedes older direct creation/deletion API rows above. Latest verification:
-29 backend tests, 26 frontend tests and production build pass; a real browser walkthrough verified
-pending submission through approval and new-group display. Group age/colour fields are stored,
-but enforcement/theme inheritance and remaining specification gaps are not yet completed.
+The original Phase 1 storyboards exist: [login](docs/storyboards/login.png),
+[dashboard](docs/storyboards/dashboard.png), [users](docs/storyboards/users.png),
+[groups](docs/storyboards/groups.png), [channels](docs/storyboards/channel.png).
+They are historical designs, not all current screens. Previous claims that those assets were missing
+were incorrect. Current [desktop](docs/verification/desktop-chat.png) and
+[mobile](docs/verification/mobile-chat.png) screenshots are implementation evidence, not pre-code designs.
 
+```mermaid
+flowchart TD
+  Register[Register with age] --> Login[Sign in]
+  Login --> Groups[Browse groups]
+  Groups --> Apply[Request membership]
+  Apply --> Pending[Await review]
+  Pending --> Reject[Rejected with reason and history]
+  Reject --> Apply
+  Pending --> Approve[Admin approves eligible applicant]
+  Approve --> Channels[All parent-group channels available]
+  Channels --> Chat[Chat: history / online list / images]
+  Chat --> Revoked[Access revoked on lost eligibility or ban]
+  Revoked --> Groups
+```
 
-## Age and inherited channel access — 20 September 2026
+This flow diagram is documented after implementation on 21 September; no earlier design history
+is claimed. Final revised storyboards for requests, profile, audit and error states remain to be
+prepared and clearly dated.
 
-Registration requires a self-reported whole-number age (0–120). Users can update their own age,
-and assigned group administrators can change the minimum age. Joining, approval and chat access
-check current eligibility; increasing the threshold removes ineligible members while retaining
-at least one eligible administrator. Every eligible group member has access to every child channel;
-separate channel member editing is disabled. These rules supersede earlier channel-membership
-statements and API rows. See [contracts, verification and limitations](docs/Phase2-Age-and-Channel-Access.md).
-Latest verification: 33 backend tests, 27 frontend tests and production build passed.
-Theme inheritance, images, moderation and the remaining audit items are still pending.
+## 7. Tests, running and demonstration
 
+See [complete source-level test inventory](docs/Phase2-Test-Inventory.md) and
+[repeatable browser E2E](docs/Phase2-Browser-E2E.md). Backend tests use Node's runner, real MongoDB,
+HTTP and Socket.IO with isolated databases. Angular tests use Vitest and HttpTestingController.
+Browser E2E runs two independent Playwright contexts against real services and an isolated database.
+Its 11 checks are assertions in one runner, not 11 separately isolated tests.
 
-## Membership request history — 20 September 2026
+Follow [README setup](README.md). Keep MongoDB, API and Angular running. The frontend expects
+localhost:3000 and runs on 4200. Do not start duplicate services on occupied ports. Never overwrite
+an existing database merely to reproduce demo fixtures.
 
-Reapplying appends a new record instead of replacing earlier decisions. Groups displays a
-collapsible history with status, submission/review time, reviewer and rejection reason. A rejection
-requires a trimmed reason of 1–500 characters. New records have a random requestId; the client
-includes it when reviewing, and a mismatched ID returns 409. Legacy requests without IDs remain
-reviewable; API callers omitting the optional ID act on the latest pending application.
-Only the applicant and authorized reviewers can see their relevant history through GET /api/groups.
-Approval state and membership remain an atomic single-document update. Older overwritten records
-cannot be recovered; histories remain embedded in groups and are removed with group/account cleanup,
-so this is not an independent permanent audit log. Pagination and retention limits remain future work.
-Verification: 34 backend tests, 28 frontend tests and production build passed. Added checks cover
-required rejection reasons, preserved history, privacy, stale review IDs and latest-request display.
-No new browser walkthrough is claimed for this milestone.
+```sh
+npm --prefix server test
+npm --prefix client test -- --watch=false
+npm --prefix client run build
+# With Google Chrome installed:
+BROWSER_CHANNEL=chrome npm --prefix server run test:e2e
+```
 
+A useful demonstration sequence: register → request membership → switch to assigned admin and
+approve → return as member → open chat in two independent sessions → upload avatar/image and send
+text → reload history → demonstrate an unauthorized channel → explain the server checks. Follow
+with generic request approval/rejection, profile privacy and Super Admin audit filters. Understand
+how stable IDs, authorization, Mongo indexes, retry IDs and cleanup work; test results do not
+replace the required Week 12 interview.
 
-## Moderation milestone — 20 September 2026
+## 8. Git and delivery
 
-[Reports and permanent bans](docs/Phase2-Moderation.md) documents group/system reports, independent
-approval, administrator protection, permanent email bans and recoverable cleanup. It supersedes
-earlier direct user deletion and member-removal API rows. These legacy operations now return 403.
-Latest validation: 39 backend tests, 29 frontend tests and production build passed. A dedicated
-filterable audit-log page and other final rubric items remain outstanding.
+Development uses meaningful incremental commits on `phase2/mongodb`. Recent examples:
+`988bace` image support, `154e6b5` group editing/presence, `4781e32` browser membership verification,
+`89fa579` image/mobile E2E. [Historical milestones](Phase2-milestones.md) preserve development notes
+without mixing superseded contracts into this current reference. Do not fabricate earlier design
+or commit dates. The default main branch may still be an older version; final delivery must clearly
+identify the intended branch/commit and confirm marker access.
 
+## 9. Remaining work and honest limits
 
-## Super Administrator audit log — 20 September 2026
-
-The [audit-log page and API](docs/Phase2-Audit-Log.md) now support operation-type and UTC date
-filters, newest-first ordering and paginated history, with server and route authorization. Records
-cover the documented successful account and administration operations from this release onward.
-42 backend tests, 31 frontend tests and production build passed. See the linked document for
-logging coverage and non-transactional persistence limits. Images, profile privacy, group themes,
-online roster and final end-to-end evidence remain outstanding.
-
-
-## Private profile milestone — 20 September 2026
-
-[Profile editing and privacy](docs/Phase2-Profile.md) implements editable username/display name/password,
-owner-only email/age, a minimal identity directory, username reference updates and interrupted-rename
-recovery. This supersedes the earlier email-bearing directory contract. Own age editing is also
-available on My profile. Latest validation: 46 backend tests, 33 frontend tests, production build passed.
-Avatar and chat images, group theme inheritance, online roster and final browser evidence remain pending.
-
-
-## Image milestone — 20 September 2026
-
-[Avatars and image chat](docs/Phase2-Images.md) now implement authenticated image uploads, MongoDB
-binary persistence, validated Socket.IO image messages and avatar display. Latest verification:
-48 backend tests, 36 frontend tests and production build passed, with a desktop browser display check
-using images uploaded through the real API. Native browser upload E2E remains unverified. Group themes,
-online roster and the remaining final audit/demonstration work are still pending.
-
-
-## Group details and online presence — 20 September 2026
-
-[Group details, themes and presence](docs/Phase2-Group-Details-and-Presence.md) adds assigned-admin
-editing, parent-derived channel colours and an account-deduplicated live online roster with
-administrator badges. This supersedes the outstanding theme/roster items in earlier milestones.
-50 backend tests, 38 frontend tests and a production build passed. Dedicated browser walkthrough,
-final rubric reconciliation and demonstration evidence remain outstanding.
-
-
-## Desktop browser acceptance — 20 September 2026
-
-[Observed browser walkthrough](docs/Phase2-Browser-Acceptance.md) verifies self-registration,
-request/approval membership, group theme editing, chat persistence, online administrator display
-and denied access to another group's channel. The access-error recovery wording was improved and
-rechecked. The production build passed without budget warnings. Native image upload, independent
-multi-browser flows, mobile/accessibility checks and final submission documentation remain pending.
-
-## Repeatable image and responsive chat E2E — 20 September 2026
-
-[Browser E2E runner and screenshots](docs/Phase2-Browser-E2E.md) adds real two-account browser
-verification for avatar/image upload, live delivery, persisted history, validation recovery and
-390-pixel chat layouts. 11 scenario checks passed, plus 38 frontend unit tests and the production
-build. Default avatar initials now use a consistent circular appearance. See the linked document
-for reproducible commands, isolation/cleanup and remaining acceptance limits.
+- Reconcile the full recorded client briefing and final announcements, including legacy authority
+  exceptions: Super Admin can review membership/manage legacy member assignment/delete channels
+  without explicit group assignment; generic requests and group-detail edits are stricter.
+- Membership review lacks the generic request system's explicit self-review check. The retained
+  direct member-add route accepts globally privileged accounts. Review these policies before final signoff.
+- Audit covers successful allowlisted domain operations, not every read/logout/chat event. Confirm
+  whether that matches the intended meaning of all logs in the final specification.
+- Complete broader keyboard/accessibility, physical-phone keyboard, large-data and browser
+  revocation/reconnection testing. Directory reads and embedded join history are unpaginated.
+- Unsent media, replaced avatars and deleted-channel messages/media lack physical garbage collection.
+  Multi-collection writes are nontransactional; HTTP rate limiting is not implemented.
+- Finalize revised designs and submission PDF with required identity/repository/raw Markdown;
+  confirm workshop/marker details and obtain actual Canvas submission receipt. No submission has
+  been made by this documentation step. The recorded deadline is 2 October 2026, 17:00; aim to
+  freeze and review before then. This document makes no prediction of marks.
