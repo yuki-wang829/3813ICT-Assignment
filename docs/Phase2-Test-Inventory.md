@@ -1,6 +1,6 @@
 # Automated test inventory
 
-Generated from test declarations on 21 September 2026. Latest authority-correction verification: 52 backend tests, 39 frontend tests and 11 browser scenario checks passed. Browser checks are assertions in one runner, not independent tests.
+Latest verification: 54 backend tests, 42 frontend tests and 13 browser scenario checks. Browser directory checks use explicit historical fixtures; HTTP tests verify actual approvals.
 
 ## Backend
 
@@ -46,6 +46,8 @@ Generated from test declarations on 21 September 2026. Latest authority-correcti
 | [moderation.test.js](../server/test/moderation.test.js) | system bans require Super Admin, block email reuse and revoke sessions while retaining reports |
 | [moderation.test.js](../server/test/moderation.test.js) | reports validate reasons, protect administrators, and allow rejection with an explanation |
 | [moderation.test.js](../server/test/moderation.test.js) | interrupted system-ban cleanup resumes from stored intent without restoring email eligibility |
+| [moderation.test.js](../server/test/moderation.test.js) | ban directories authorize scope, retain deleted identities and omit private report data |
+| [moderation.test.js](../server/test/moderation.test.js) | ban directory pages do not overlap and group records exclude unrelated bans |
 | [profile.test.js](../server/test/profile.test.js) | private profile data is only returned to its owner and email/privilege edits are rejected |
 | [profile.test.js](../server/test/profile.test.js) | renaming preserves memberships, administrator assignments, pending proposals and bans |
 | [profile.test.js](../server/test/profile.test.js) | password changes revoke other sessions and keep current session; conflicts do not rename references |
@@ -59,7 +61,7 @@ Generated from test declarations on 21 September 2026. Latest authority-correcti
 | [requests.test.js](../server/test/requests.test.js) | creation validates full proposal details and paginates history without overlap |
 | [requests.test.js](../server/test/requests.test.js) | group proposals cannot exceed requester age and approval rechecks changed ages |
 
-Declarations found: **52**.
+Declarations found: **54**.
 
 ## Angular
 
@@ -67,6 +69,9 @@ Declarations found: **52**.
 |---|---|
 | [app.spec.ts](../client/src/app/app.spec.ts) | should create the app |
 | [app.spec.ts](../client/src/app/app.spec.ts) | should render title |
+| [ban-list.spec.ts](../client/src/app/core/ban-list.spec.ts) | loads system bans and appends the next cursor page without duplicate requests |
+| [ban-list.spec.ts](../client/src/app/core/ban-list.spec.ts) | uses the assigned group endpoint and clears records on access denial |
+| [ban-list.spec.ts](../client/src/app/core/ban-list.spec.ts) | cancels stale scope requests and resets the cursor |
 | [chat.spec.ts](../client/src/app/core/chat.spec.ts) | loads history and merges duplicate live events by saved message ID |
 | [chat.spec.ts](../client/src/app/core/chat.spec.ts) | reuses the client identifier after timeout, allowing a safe retry |
 | [chat.spec.ts](../client/src/app/core/chat.spec.ts) | clears messages when access ends and cleans up listeners |
@@ -105,7 +110,7 @@ Declarations found: **52**.
 | [users.spec.ts](../client/src/app/pages/users/users.spec.ts) | should create |
 | [navbar.spec.ts](../client/src/app/shared/navbar/navbar.spec.ts) | should create |
 
-Declarations found: **39**.
+Declarations found: **42**.
 
 ## Browser scenarios
 
@@ -121,6 +126,8 @@ Declarations found: **39**.
 | [chat-browser.mjs](../server/e2e/chat-browser.mjs) | Realtime text delivery works in reverse direction |
 | [chat-browser.mjs](../server/e2e/chat-browser.mjs) | 390px layout fits composer, supports Enter send and switches channels without leaking history |
 | [chat-browser.mjs](../server/e2e/chat-browser.mjs) | Composer remains visible at 390 × 550 reduced viewport height |
+| [chat-browser.mjs](../server/e2e/chat-browser.mjs) | Assigned administrator can expand the group ban directory |
+| [chat-browser.mjs](../server/e2e/chat-browser.mjs) | Super Admin system directory renders a completed ban without a live account |
 | [chat-browser.mjs](../server/e2e/chat-browser.mjs) | No uncaught browser runtime exceptions |
 
-Declarations found: **11**.
+Declarations found: **13**.

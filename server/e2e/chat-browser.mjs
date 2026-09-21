@@ -122,6 +122,17 @@ try{
  assert.ok(await sender.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'short viewport has no horizontal overflow');
  passed('Composer remains visible at 390 × 550 reduced viewport height');
  await receiver.screenshot({path:path.join(output,'desktop-chat.png'),fullPage:true});
+ // Read-only directory UI fixtures: historical identities no longer have live accounts.
+ await db.collection('groups').updateOne({id:1},{$addToSet:{bannedUsers:'past_member'}});
+ await receiver.goto(origin+'/groups');
+ await receiver.getByRole('button',{name:'View banned members',exact:true}).first().click();
+ await receiver.getByRole('region',{name:'Permanently banned accounts',exact:true}).getByText('past_member',{exact:true}).waitFor();
+ passed('Assigned administrator can expand the group ban directory');
+ await db.collection('requests').insertOne({type:'system-ban',status:'approved',targetId:99999,details:{name:'past_account'},targetDisplayName:'Former Account',reviewedAt:new Date(),reviewedBy:'yuxin'});
+ await login(sender,'yuxin','yuxin666');await sender.goto(origin+'/users');
+ await sender.getByRole('heading',{name:'Permanently banned system accounts',exact:true}).waitFor();
+ await sender.getByText('Former Account',{exact:true}).waitFor();
+ passed('Super Admin system directory renders a completed ban without a live account');
  assert.deepEqual(errors,[],'no browser runtime exceptions');
  passed('No uncaught browser runtime exceptions');
  console.log(JSON.stringify({passed:results.length,results},null,2));

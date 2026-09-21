@@ -79,3 +79,36 @@ test('interrupted system-ban cleanup resumes from stored intent without restorin
  assert.equal(await db.collection('sessions').countDocuments({userId:target.id}),0);
  assert.equal((await call(`/requests/${report.id}`,'PUT',{action:'approve'},root)).status,409);
 });
+
+test('ban directories authorize scope, retain deleted identities and omit private report data',async()=>{
+ assert.equal((await call('/bans/system')).status,403);
+ assert.equal((await call('/bans/system','GET',undefined,manager)).status,403);
+ const system=await call('/bans/system','GET',undefined,root);
+ assert.equal(system.status,200);
+ const record=system.body.items.find(x=>x.username==='systemtarget');
+ assert.ok(record);assert.equal(record.displayName,'systemtarget');
+ for(const item of system.body.items)for(const key of ['email','targetEmail','age','password','reason','details'])assert.equal(item[key],undefined);
+ assert.equal((await call('/groups/1/bans','GET',undefined,root)).status,403);
+ const group=await call('/groups/1/bans','GET',undefined,manager);
+ assert.equal(group.status,200);assert.ok(group.body.items.some(x=>x.username==='reported'));
+ await db.collection('users').deleteOne({username:'reported'});
+ assert.ok((await call('/groups/1/bans','GET',undefined,manager)).body.items.some(x=>x.username==='reported'));
+ assert.equal((await call('/groups/3/bans','GET',undefined,manager)).status,403);
+ assert.equal((await call('/bans/system?before=bad','GET',undefined,root)).status,400);
+ assert.equal((await call('/groups/1/bans?before=bad!','GET',undefined,manager)).status,400);
+});
+
+test('ban directory pages do not overlap and group records exclude unrelated bans',async()=>{
+ const {ObjectId}=await import('mongodb');
+ await db.collection('requests').insertMany(Array.from({length:32},(_,i)=>({_id:new ObjectId(),type:'system-ban',status:'approved',targetId:900+i,details:{name:'banned'+i},reviewedAt:new Date(),reviewedBy:'yuxin'})));
+ const first=(await call('/bans/system','GET',undefined,root)).body;
+ assert.equal(first.items.length,30);assert.ok(first.nextCursor);
+ const second=(await call('/bans/system?before='+first.nextCursor,'GET',undefined,root)).body;
+ assert.ok(second.items.length>=2);assert.ok(second.items.every(x=>!first.items.some(y=>y.id===x.id)));
+ const names=Array.from({length:32},(_,i)=>'ban'+String(i).padStart(3,'0'));
+ await db.collection('groups').updateOne({id:1},{$set:{bannedUsers:names}});
+ const a=(await call('/groups/1/bans','GET',undefined,manager)).body;
+ const b=(await call('/groups/1/bans?before='+a.nextCursor,'GET',undefined,manager)).body;
+ assert.equal(a.items.length,30);assert.equal(b.items.length,2);
+ assert.deepEqual([...a.items,...b.items].map(x=>x.username),names);
+});

@@ -41,7 +41,7 @@ live Canvas. It must not be treated as a declaration of complete specification c
 | Reports and permanent bans | Independent reviews, group ban list, banned-email collection | Target administrators need replacement/demotion first |
 | Filterable audit records | Super Admin page, type/date filters and pagination | Successful allowlisted operations, not every possible event |
 | Responsive and consistent interface | Shared style tokens, bubble chat, 390px browser evidence | Physical devices, full keyboard audit and large datasets remain |
-| Automated testing | 52 backend, 39 frontend, 11 browser scenario checks | Different verification runs; not a claim all were rerun today |
+| Automated testing | 54 backend, 42 frontend, 13 browser scenario checks | Different verification runs; not a claim all were rerun today |
 | Documentation and submission | Current contract, architecture, test inventory, design evidence | Final PDF/raw Markdown package and Canvas receipt remain |
 
 ## 3. Architecture
@@ -63,7 +63,7 @@ flowchart LR
 | /login | Credentials, session token storage and errors |
 | /register | Own-account creation; password confirmation and age validation |
 | /dashboard | Identity summary, directory counts and navigation |
-| /users | Super Admin route; identity directory and reports, not direct account deletion |
+| /users | Super Admin route; current identity and completed system-ban directories, no direct deletion |
 | /groups | Directory, join applications/history, admin assignments, details and age rules |
 | /channels | Parent-group presentation, channel editing/deletion, links to proposals/chat |
 | /requests (lazy) | Resource/report submission, own history and eligible review queue |
@@ -72,6 +72,7 @@ flowchart LR
 | /chat/:id (lazy) | Conversation navigation, drafts, upload preview, history, responsive composer |
 | core/auth.ts | SessionUser, API-only bearer interceptor, /me-backed navigation guard |
 | core/chat.ts | Socket lifecycle, signals, ack timeout, message-ID merge, retry IDs, online state |
+| core/ban-list.ts | Shared paginated group/system ban directory with scope cancellation |
 | core/media-image.ts | Authenticated image blobs, object-URL cleanup, shared avatar fallback, file validation |
 | app.config.ts / app.routes.ts | HttpClient/interceptor, route composition and route-level permissions |
 | styles/theme.css, workspace.css, auth.css | Common tokens, controls, shells, authentication layout |
@@ -159,7 +160,7 @@ See [complete source-level test inventory](docs/Phase2-Test-Inventory.md) and
 [repeatable browser E2E](docs/Phase2-Browser-E2E.md). Backend tests use Node's runner, real MongoDB,
 HTTP and Socket.IO with isolated databases. Angular tests use Vitest and HttpTestingController.
 Browser E2E runs two independent Playwright contexts against real services and an isolated database.
-Its 11 checks are assertions in one runner, not 11 separately isolated tests.
+Its 13 checks are assertions in one runner, not 11 separately isolated tests.
 
 Follow [README setup](README.md). Keep MongoDB, API and Angular running. The frontend expects
 localhost:3000 and runs on 4200. Do not start duplicate services on occupied ports. Never overwrite
@@ -194,8 +195,8 @@ identify the intended branch/commit and confirm marker access.
 - Reconcile the full recorded client briefing and final announcements. The 21 September
   [authority correction](docs/Phase2-Authority-Correction.md) resolves the earlier direct-assignment,
   membership self-review and unassigned Super Admin group-operation exceptions.
-- Verify the required allowed/banned-user views against Update 4, including permanently banned
-  system accounts. Existing request/audit history is not automatically a dedicated banned-account directory.
+- [Permanent ban directories](docs/Phase2-Ban-Directories.md) now cover Update 4
+  group/system views. System lists completed approvals; interrupted processing remains in Requests.
 - Audit covers successful allowlisted domain operations, not every read/logout/chat event. Confirm
   whether that matches the intended meaning of all logs in the final specification.
 - Complete broader keyboard/accessibility, physical-phone keyboard, large-data and browser

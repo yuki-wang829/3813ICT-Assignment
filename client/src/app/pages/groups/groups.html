@@ -456,6 +456,10 @@
               </div>
 
 
+              @if(isAssignedAdmin(group)){
+                <button type="button" class="secondary-button" (click)="showBans[group.id] = !showBans[group.id]">{{showBans[group.id] ? 'Hide banned members' : 'View banned members'}}</button>
+                @if(showBans[group.id]){<app-ban-list [groupId]="group.id"></app-ban-list>}
+              }
             </article>
 
           } @empty {

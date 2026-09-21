@@ -1,3 +1,4 @@
+import {mountBanDirectory} from './ban-directory.js';
 import {auditWrites,mountAudit} from './audit.js';
 import {mountProfile,ownProfile,directoryUser,reserveUsername} from './profile.js';
 import {mountMedia} from './media.js';
@@ -81,6 +82,7 @@ export function createApp(db) {
   app.get('/api/me', (req, res) => res.json(ownProfile(req.user)));
   app.post('/api/logout', async (req, res) => { await sessions.deleteOne({ _id: req.sessionId }); res.sendStatus(204); });
 
+  mountBanDirectory(app, db);
   mountGroupDetails(app, db);
   mountMedia(app, db);
   mountProfile(app, db);

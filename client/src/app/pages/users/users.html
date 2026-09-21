@@ -94,8 +94,7 @@
           </h2>
 
           <p>
-            Manage permission levels
-            and review registered YuxinChat users.
+            Review registered users and completed permanent system bans.
           </p>
         </div>
 
@@ -128,7 +127,7 @@
         </div>
       }
 
-      <p>Users create their own accounts from the registration page. Manage their permissions here.</p>
+      <p>Users create their own accounts from the registration page. Group administrator assignments are managed in Groups.</p>
       <section class="users-section">
         <div class="section-heading">
           <div>
@@ -225,6 +224,7 @@
           </div>
         </div>
       </section>
+      @if(currentUser?.role === 'super-admin'){<app-ban-list [groupId]="undefined"></app-ban-list>}
     </main>
   </div>
 </div>

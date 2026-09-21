@@ -196,3 +196,13 @@ HTTP mutations trigger revalidation; a five-second timer is a fallback. Reconnec
 reloads latest history. Presence and mutation serialization are single-process features, not a
 multi-server distributed design. The client uses an eight-second ack timeout and retains drafts
 for retries. Permission failure is not proof of a disconnected network.
+
+## Permanent ban directories (21 September addition)
+
+GET `/api/groups/:id/bans` requires explicit group administrator assignment; GET `/api/bans/system`
+requires Super Admin. Both return `{items,nextCursor}` with max 30. Group items have id, username,
+displayName; system items additionally have userId, bannedAt, reviewedBy. Group continuation uses
+`before=<last username>` in ascending lexical order; system uses `before=<last request ObjectId>`
+in descending ID order. 400 invalid cursor, 401 unauthenticated, 403 denied, 404 absent group.
+See [source/retention and privacy limits](Phase2-Ban-Directories.md). Only completed system ban
+approvals are listed. No email/report narrative or restoration operation is exposed.

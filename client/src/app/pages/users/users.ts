@@ -1,3 +1,4 @@
+import {BanList} from '../../core/ban-list';
 import {
   ChangeDetectorRef,
   Component,
@@ -26,7 +27,6 @@ interface CurrentUser {
 interface ChatUser {
   id: number;
   username: string;
-  email: string;
   role: UserRole;
   displayName: string;
 }
@@ -34,6 +34,7 @@ interface ChatUser {
 @Component({
   selector: 'app-users',
   imports: [
+    BanList,
     FormsModule,
     RouterLink
   ],
@@ -155,95 +156,6 @@ export class Users implements OnInit {
 
           this.errorMessage =
             'Unable to load users from the server.';
-
-          this.cdr.markForCheck();
-        }
-
-      });
-  }
-
-  /*
-    Create a new user.
-    Only Super Administrator can do this.
-  */
-  /** Update an existing account; account creation belongs to registration. */
-  deleteUser(
-    user: ChatUser
-  ): void {
-
-    this.successMessage = '';
-    this.errorMessage = '';
-
-    if (
-      this.currentUser?.role !==
-      'super-admin'
-    ) {
-
-      this.errorMessage =
-        'You do not have permission to delete users.';
-
-      return;
-    }
-
-    if (
-      user.role === 'super-admin'
-    ) {
-
-      this.errorMessage =
-        'The primary Super Administrator cannot be deleted.';
-
-      return;
-    }
-
-    const confirmed =
-      window.confirm(
-        `Are you sure you want to delete ${user.displayName}?`
-      );
-
-    if (!confirmed) {
-      return;
-    }
-
-    this.http
-      .delete(
-        `${this.apiUrl}/${user.id}`
-      )
-      .subscribe({
-
-        next: () => {
-
-          this.users =
-            this.users.filter(
-              (item) =>
-                item.id !== user.id
-            );
-
-          this.successMessage =
-            'User deleted successfully.';
-
-          this.cdr.markForCheck();
-        },
-
-        error: (error) => {
-
-          console.error(
-            'Unable to delete user:',
-            error
-          );
-
-          if (
-            error.error &&
-            error.error.message
-          ) {
-
-            this.errorMessage =
-              error.error.message;
-
-          } else {
-
-            this.errorMessage =
-              'Unable to delete user.';
-          }
 
           this.cdr.markForCheck();
         }

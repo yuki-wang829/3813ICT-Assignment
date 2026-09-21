@@ -1,3 +1,4 @@
+import {BanList} from '../../core/ban-list';
 import {
   ChangeDetectorRef,
   Component,
@@ -48,6 +49,7 @@ interface ChatGroup {
 @Component({
   selector: 'app-groups',
   imports: [
+    BanList,
     FormsModule,
     RouterLink
   ],
@@ -56,6 +58,7 @@ interface ChatGroup {
 })
 export class Groups implements OnInit {
 
+  showBans: Record<number,boolean> = {};
   currentUser: CurrentUser | null = null;
 
   users: ChatUser[] = [];

@@ -30,7 +30,7 @@ export async function approveBan(db,row,reviewer) {
   if(row.status==='pending') {
     if(!target || target.role==='super-admin' || target.id===reviewer.id) fail(409,'The reported account is no longer eligible for this decision.');
     if(row.type==='group-ban' && (!group || !group.members.includes(row.requester) || !group.members.includes(target.username))) fail(409,'Group membership changed. Reject this report with an explanation.');
-    row=await requests.findOneAndUpdate({_id:row._id,status:'pending'},{$set:{status:'processing',reviewedBy:reviewer.username,targetEmail:target.email.toLowerCase()}},{returnDocument:'after'});
+    row=await requests.findOneAndUpdate({_id:row._id,status:'pending'},{$set:{status:'processing',reviewedBy:reviewer.username,targetEmail:target.email.toLowerCase(),targetDisplayName:target.displayName}},{returnDocument:'after'});
   }
   if(row.type==='group-ban') {
     await groups.updateOne({id:row.groupId},{$addToSet:{bannedUsers:row.details.name},$pull:{members:row.details.name,admins:row.details.name}});
