@@ -90,7 +90,7 @@ channel authorization but does not physically delete those collections' rows.
 
 | Method/path | Input/query | Success |
 |---|---|---|
-| GET `/api/requests` | scope=mine or review; optional before=24-hex cursor | 200 `{items:Request[],nextCursor:string|null}` |
+| GET `/api/requests` | scope=mine or review; optional before=24-hex cursor | 200 `{items:Request[],nextCursor}` (string or null) |
 | POST `/api/requests` | One of the type-specific payloads below | 201 Request |
 | PUT `/api/requests/:id` | action approve/reject; reason required for rejection | 200 updated Request |
 
@@ -187,7 +187,7 @@ historical. Clients merge by message ID because broadcasts/retries can repeat de
 | Server event | Payload | Meaning |
 |---|---|---|
 | message:created | Message | Persisted before delivery; recipients reauthorized |
-| presence:changed | `{channelId,username,action:"joined"|"left"}` | Account-level transition; multiple tabs deduplicated |
+| presence:changed | `{channelId,username,action}` (joined or left) | Account-level transition; multiple tabs deduplicated |
 | presence:roster | `{channelId,members,channel?}` | Current roster and channel metadata |
 | access:revoked | `{message}` | Session/membership no longer valid; client clears history and disconnects |
 

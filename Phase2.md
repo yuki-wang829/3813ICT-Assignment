@@ -151,8 +151,8 @@ flowchart TD
 ```
 
 This flow diagram is documented after implementation on 21 September; no earlier design history
-is claimed. Final revised storyboards for requests, profile, audit and error states remain to be
-prepared and clearly dated.
+is claimed. The [revised storyboards](docs/design/phase2-revised-storyboards.md) document requests, profile,
+audit, bans and error states with explicit desktop/narrow-screen behavior, dated 21 September.
 
 ## 7. Tests, running and demonstration
 
@@ -203,7 +203,15 @@ identify the intended branch/commit and confirm marker access.
   revocation/reconnection testing. Directory reads and embedded join history are unpaginated.
 - Unsent media, replaced avatars and deleted-channel messages/media lack physical garbage collection.
   Multi-collection writes are nontransactional; HTTP rate limiting is not implemented.
-- Finalize revised designs and submission PDF with required identity/repository/raw Markdown;
+- Review the revised designs and generated review-draft PDF, then regenerate for final submission;
   confirm workshop/marker details and obtain actual Canvas submission receipt. No submission has
   been made by this documentation step. The recorded deadline is 2 October 2026, 17:00; aim to
   freeze and review before then. This document makes no prediction of marks.
+
+
+## 10. Review package
+
+[Demonstration and submission checklist](docs/Phase2-Demo-and-Submission.md) accompanies the
+review PDF in output/pdf. The PDF combines this document, the current API contract, test inventory,
+revised storyboards and demonstration notes, plus raw Phase2.md. It is a review draft, not a final
+submission receipt. Regenerate after changes and check identity/workshop information.
