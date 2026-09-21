@@ -1,6 +1,6 @@
 # Automated test inventory
 
-Generated from test declarations on 21 September 2026. Names describe test intent; passing status comes from the recorded runs, not this extraction. Backend baseline: 50 passed; frontend: 38 passed; browser: 11 scenario checks. This documentation-only pass did not rerun tests.
+Generated from test declarations on 21 September 2026. Latest authority-correction verification: 52 backend tests, 39 frontend tests and 11 browser scenario checks passed. Browser checks are assertions in one runner, not independent tests.
 
 ## Backend
 
@@ -26,6 +26,8 @@ Generated from test declarations on 21 September 2026. Names describe test inten
 | [api.test.js](../server/test/api.test.js) | ages are validated at registration, private in directories, and editable only for the session owner |
 | [api.test.js](../server/test/api.test.js) | age limits remove ineligible members, protect eligible administrators and recheck pending applications |
 | [api.test.js](../server/test/api.test.js) | membership rejection requires a reason, preserves history and rejects stale review IDs |
+| [api.test.js](../server/test/api.test.js) | unassigned Super Admin cannot review membership, read private queues or delete channels |
+| [api.test.js](../server/test/api.test.js) | legacy member assignment is blocked for every role and self-review is explicitly denied |
 | [audit.test.js](../server/test/audit.test.js) | audit is Super Admin only and logs successful operations without credentials or forged actor |
 | [audit.test.js](../server/test/audit.test.js) | audit preserves exact date ordering and keyset pagination within type and UTC date filters |
 | [audit.test.js](../server/test/audit.test.js) | request submission and approval audit survives resource deletion and server restart |
@@ -57,7 +59,7 @@ Generated from test declarations on 21 September 2026. Names describe test inten
 | [requests.test.js](../server/test/requests.test.js) | creation validates full proposal details and paginates history without overlap |
 | [requests.test.js](../server/test/requests.test.js) | group proposals cannot exceed requester age and approval rechecks changed ages |
 
-Declarations found: **50**.
+Declarations found: **52**.
 
 ## Angular
 
@@ -81,6 +83,7 @@ Declarations found: **50**.
 | [groups.spec.ts](../client/src/app/pages/groups/groups.spec.ts) | should create |
 | [groups.spec.ts](../client/src/app/pages/groups/groups.spec.ts) | sends a self request, prevents double-clicks, and keeps membership unchanged |
 | [groups.spec.ts](../client/src/app/pages/groups/groups.spec.ts) | ordinary users cannot send administrator decisions |
+| [groups.spec.ts](../client/src/app/pages/groups/groups.spec.ts) | unassigned Super Admin and self-review never send a membership decision |
 | [groups.spec.ts](../client/src/app/pages/groups/groups.spec.ts) | approval replaces group membership with the server result |
 | [groups.spec.ts](../client/src/app/pages/groups/groups.spec.ts) | shows a stale-decision error and re-enables controls |
 | [groups.spec.ts](../client/src/app/pages/groups/groups.spec.ts) | uses group assignments instead of the legacy account role |
@@ -102,7 +105,7 @@ Declarations found: **50**.
 | [users.spec.ts](../client/src/app/pages/users/users.spec.ts) | should create |
 | [navbar.spec.ts](../client/src/app/shared/navbar/navbar.spec.ts) | should create |
 
-Declarations found: **38**.
+Declarations found: **39**.
 
 ## Browser scenarios
 

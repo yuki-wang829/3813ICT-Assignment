@@ -51,6 +51,14 @@ describe('Group membership approval', () => {
     component.reviewRequest(group(), 'applicant', 'approve');
     http.expectNone('http://localhost:3000/api/groups/91/requests/applicant');
   });
+  it('unassigned Super Admin and self-review never send a membership decision', () => {
+    component.currentUser = {username:'yuxin',displayName:'Admin',role:'super-admin'};
+    const item = {...group(),admins:['someone_else']};
+    expect(component.canManageMembers(item)).toBe(false);
+    component.reviewRequest(item,'applicant','approve');
+    component.reviewRequest(group(),'yuxin','approve');
+    http.expectNone(request => request.method === 'PUT');
+  });
   it('approval replaces group membership with the server result', () => {
     component.currentUser = {username:'yuxin', displayName:'Admin', role:'super-admin'};
     const item = group(); component.groups = [item];

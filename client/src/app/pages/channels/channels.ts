@@ -372,8 +372,8 @@ export class Channels implements OnInit {
   }
 
   canManageChannels(groupId?: number): boolean {
-    return this.isSuperAdmin() || (groupId === undefined ? this.isGroupAdmin() :
-      !!this.groups.find(g => g.id === groupId)?.admins?.includes(this.currentUser?.username ?? ''));
+    return groupId === undefined ? this.isGroupAdmin() :
+      !!this.groups.find(g => g.id === groupId)?.admins?.includes(this.currentUser?.username ?? '');
   }
 
   canOpenChat(group: ChatGroup): boolean {

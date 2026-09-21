@@ -12,7 +12,7 @@ import { validAge, eligibleAge, mountAgeRules } from './age-rules.js';
 
 const clean = value => typeof value === 'string' ? value.trim() : '';
 const tokenHash = token => createHash('sha256').update(token).digest('hex');
-const manage = (user, group) => user.role === 'super-admin' || group.admins.includes(user.username);
+const manage = (user, group) => group.admins.includes(user.username);
 function fail(status, message) { throw Object.assign(new Error(message), { status }); }
 
 export function createApp(db) {
@@ -113,7 +113,7 @@ export function createApp(db) {
         const groupId = req.path.startsWith('/groups/') ? id : channel?.groupId ?? Number(req.body.groupId);
         const group = await groups.findOne({ id: groupId });
         if (!group) fail(404, 'Parent group not found.');
-        if (!manage(req.user, group)) fail(403, 'You can only manage groups you belong to.');
+        if (!manage(req.user, group)) fail(403, 'Only an administrator assigned to this group can manage it.');
       }
     }
     next();
@@ -122,6 +122,7 @@ export function createApp(db) {
   app.put('/api/groups/:id/requests/:username', async (req, res) => {
     const group = await groups.findOne({ id: Number(req.params.id) });
     if (!group) fail(404, 'Group not found.');
+    if (req.params.username === req.user.username) fail(403, 'You cannot review your own membership request.');
     const { action } = req.body;
     if (!['approve', 'reject'].includes(action)) fail(400, 'Choose approve or reject.');
     const request = [...group.joinRequests].reverse().find(r => r.username === req.params.username);
@@ -187,22 +188,8 @@ export function createApp(db) {
     res.json({...publicDocument(result), joinRequests:result.joinRequests.filter(r => manage(req.user,result) || r.username === req.user.username)});
   });
 
-  app.put('/api/groups/:id/members', async (req, res) => {
-    const id = Number(req.params.id), { username, action } = req.body;
-    if (typeof username !== 'string' || !['add', 'remove'].includes(action)) fail(400, 'Invalid member action.');
-    const existing = await groups.findOne({id});
-    if (!existing) fail(404, 'Group not found.');
-    if (action === 'remove') fail(403, 'Submit a group-ban report for independent approval in Requests.');
-    if (action === 'add') {
-      const user = await users.findOne({ username });
-      if (!user) fail(400, 'User does not exist.');
-      if ((existing.bannedUsers?.includes(user.username) || !eligibleAge(user, existing))) fail(403, 'The user does not meet the group age limit.');
-      if (user.role === 'user') fail(403, 'Standard Users must request to join. Approve their request instead.');
-    }
-    const group = await groups.findOneAndUpdate({ id }, { $addToSet: { members: username } }, { returnDocument: 'after' });
-    if (!group) fail(404, 'Group not found.');
-    res.json(publicDocument(group));
-  });
+  // Membership is granted only by independently reviewing a join request.
+  app.put('/api/groups/:id/members', (req, res) => fail(403, 'Users must request to join. Review their application instead.'));
   app.delete('/api/groups/:id', (req, res) => fail(403, 'Submit a group deletion request instead.'));
 
   // Channel access inherits the parent membership; legacy channel.members is no longer authority.

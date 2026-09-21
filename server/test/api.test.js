@@ -67,7 +67,7 @@ test('channel requires existing parent; membership requires parent membership; r
  const c=await fixtureChannel({name:'topic',description:'test',groupId:g.id});
  assert.equal(c.groupId,g.id);
  assert.equal((await request(`/channels/${c.id}/members`,'PUT',{username:'user1',action:'add'},admin)).status,403);
- assert.equal((await request(`/groups/${g.id}/members`,'PUT',{username:'ghost',action:'add'},admin)).status,400);
+ assert.equal((await request(`/groups/${g.id}/members`,'PUT',{username:'ghost',action:'add'},admin)).status,403);
  await request(`/groups/${g.id}/requests`,'POST',{},member);
  await request(`/groups/${g.id}/requests/user1`,'PUT',{action:'approve'},admin);
  assert.equal((await request(`/channels/${c.id}/members`,'PUT',{username:'user1',action:'add'},admin)).status,403);
@@ -107,15 +107,16 @@ test('request stays pending and private until an authorized administrator approv
 
 test('rejection does not add membership, supports resubmission and related Group Admin approval', async () => {
  const g = await fixtureGroup({name:'Rejection workflow',description:'test'});
- await request(`/groups/${g.id}/members`,'PUT',{username:'groupadmin',action:'add'},admin);
+ await request(`/groups/${g.id}/requests`,'POST',{},groupAdmin);
+ await request(`/groups/${g.id}/requests/groupadmin`,'PUT',{action:'approve'},admin);
  assert.equal((await request(`/groups/${g.id}/admins`,'PUT',{username:'groupadmin',action:'promote'},admin)).status,200);
  await request(`/groups/${g.id}/requests`,'POST',{},member);
  const rejected = await request(`/groups/${g.id}/requests/user1`,'PUT',{action:'reject',reason:'Please review the group guidelines.'},groupAdmin);
  assert.equal(rejected.status,200); assert.ok(!rejected.body.members.includes('user1'));
- assert.equal(rejected.body.joinRequests[0].status,'rejected');
+ assert.equal(rejected.body.joinRequests.find(r=>r.username==='user1').status,'rejected');
  assert.equal((await request(`/groups/${g.id}/requests`,'POST',{},member)).status,201);
  const approved=await request(`/groups/${g.id}/requests/user1`,'PUT',{action:'approve'},groupAdmin);
- assert.equal(approved.status,200); assert.equal(approved.body.joinRequests.length,2);
+ assert.equal(approved.status,200); assert.equal(approved.body.joinRequests.filter(r=>r.username==='user1').length,2);
  assert.equal(approved.body.members.filter(u=>u==='user1').length,1);
  assert.equal((await request('/groups/999999/requests','POST',{},member)).status,404);
 });
@@ -321,4 +322,37 @@ test('membership rejection requires a reason, preserves history and rejects stal
  assert.equal(own.joinRequests.length,2);
  const other = (await request('/groups','GET',undefined,groupAdmin)).body.find(item=>item.id===g.id);
  assert.equal(other.joinRequests.length,0);
+});
+
+
+test('unassigned Super Admin cannot review membership, read private queues or delete channels', async()=>{
+ admin=(await request('/login','POST',{username:'yuxin',password:'yuxin666'})).body.token;
+ member=(await request('/login','POST',{username:'user1',password:'user123'})).body.token;
+ groupAdmin=(await request('/login','POST',{username:'groupadmin',password:'group123'})).body.token;
+ const g=await fixtureGroup({name:'Scoped review regression',description:'test'});
+ await db.collection('groups').updateOne({id:g.id},{$set:{members:['groupadmin'],admins:['groupadmin']}});
+ const c=await fixtureChannel({groupId:g.id,name:'scoped-channel',description:'test'});
+ assert.equal((await request(`/groups/${g.id}/requests`,'POST',{},admin)).status,201);
+ assert.equal((await request(`/groups/${g.id}/requests`,'POST',{},member)).status,201);
+ const listed=(await request('/groups','GET',undefined,admin)).body.find(x=>x.id===g.id);
+ assert.deepEqual(listed.joinRequests.map(r=>r.username),['yuxin']);
+ for(const username of ['yuxin','user1'])assert.equal((await request(`/groups/${g.id}/requests/${username}`,'PUT',{action:'approve'},admin)).status,403);
+ assert.equal((await request(`/channels/${c.id}`,'DELETE',undefined,admin)).status,403);
+ assert.ok(await db.collection('channels').findOne({id:c.id}));
+ for(const username of ['yuxin','user1'])assert.equal((await request(`/groups/${g.id}/requests/${username}`,'PUT',{action:'approve'},groupAdmin)).status,200);
+ assert.equal((await request(`/channels/${c.id}`,'DELETE',undefined,groupAdmin)).status,200);
+});
+
+test('legacy member assignment is blocked for every role and self-review is explicitly denied',async()=>{
+ admin=(await request('/login','POST',{username:'yuxin',password:'yuxin666'})).body.token;
+ member=(await request('/login','POST',{username:'user1',password:'user123'})).body.token;
+ groupAdmin=(await request('/login','POST',{username:'groupadmin',password:'group123'})).body.token;
+ const g=await fixtureGroup({name:'No direct assignment',description:'test'});
+ for(const token of [admin,groupAdmin,member])for(const username of ['user1','groupadmin','yuxin'])
+  assert.equal((await request(`/groups/${g.id}/members`,'PUT',{username,action:'add'},token)).status,403);
+ // Imported inconsistent history must not allow even an assigned administrator to self-review.
+ await db.collection('groups').updateOne({id:g.id},{$push:{joinRequests:{username:'yuxin',status:'pending',requestedAt:new Date().toISOString()}}});
+ for(const action of ['approve','reject'])assert.equal((await request(`/groups/${g.id}/requests/yuxin`,'PUT',{action,reason:'self decision'},admin)).status,403);
+ const saved=await db.collection('groups').findOne({id:g.id});
+ assert.deepEqual(saved.members,['yuxin']);assert.equal(saved.joinRequests[0].status,'pending');
 });

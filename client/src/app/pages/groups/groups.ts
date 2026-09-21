@@ -65,7 +65,6 @@ export class Groups implements OnInit {
 
 
 
-  selectedUsers: Record<number, string> = {};
 
   successMessage = '';
   errorMessage = '';
@@ -161,7 +160,7 @@ export class Groups implements OnInit {
 
   /** Record an administrator's decision and replace membership with the server response. */
   reviewRequest(group: ChatGroup, username: string, action: 'approve' | 'reject'): void {
-    if (!this.canManageMembers(group) || this.pendingGroups.has(group.id)) return;
+    if (!this.canManageMembers(group) || username === this.currentUser?.username || this.pendingGroups.has(group.id)) return;
     this.clearMessages();
     const reason = (this.rejectionReasons[group.id + ':' + username] ?? '').trim();
     if (action === 'reject' && (!reason || reason.length > 500)) { this.errorMessage = 'Enter a rejection reason of 1 to 500 characters.'; return; }
@@ -288,105 +287,6 @@ export class Groups implements OnInit {
       });
   }
 
-  addMember(
-    group: ChatGroup
-  ): void {
-
-    this.clearMessages();
-
-    if (!this.canManageMembers(group)) {
-
-      this.errorMessage =
-        'You do not have permission to manage group members.';
-
-      return;
-    }
-
-    const username =
-      this.selectedUsers[
-        group.id
-      ];
-
-    if (!username) {
-
-      this.errorMessage =
-        'Please select a user to add.';
-
-      return;
-    }
-
-    if (
-      group.members.includes(
-        username
-      )
-    ) {
-
-      this.errorMessage =
-        'This user is already a member of the group.';
-
-      return;
-    }
-
-    const memberData = {
-      username,
-      action: 'add'
-    };
-
-    this.http
-      .put<ChatGroup>(
-        `${this.groupsApiUrl}/${group.id}/members`,
-        memberData
-      )
-      .subscribe({
-
-        next: (updatedGroup) => {
-
-          this.groups =
-            this.groups.map(
-              (item) =>
-                item.id ===
-                updatedGroup.id
-                  ? updatedGroup
-                  : item
-            );
-
-          this.selectedUsers[
-            group.id
-          ] = '';
-
-          this.successMessage =
-            'User added to the group successfully.';
-
-          this.cdr.markForCheck();
-        },
-
-        error: (error) => {
-
-          console.error(
-            'Unable to add group member:',
-            error
-          );
-
-          if (
-            error.error &&
-            error.error.message
-          ) {
-
-            this.errorMessage =
-              error.error.message;
-
-          } else {
-
-            this.errorMessage =
-              'Unable to add the user to the group.';
-          }
-
-          this.cdr.markForCheck();
-        }
-
-      });
-  }
-
   /*
     Super Admin and Group Admin
     can remove members.
@@ -483,7 +383,7 @@ export class Groups implements OnInit {
   }
 
   canManageMembers(group?: ChatGroup): boolean {
-    return this.isSuperAdmin() || (group ? this.isAssignedAdmin(group) : this.isGroupAdmin());
+    return group ? this.isAssignedAdmin(group) : this.isGroupAdmin();
   }
 
   isAssignedAdmin(group: ChatGroup): boolean {
@@ -508,18 +408,6 @@ export class Groups implements OnInit {
         this.cdr.markForCheck();
       }
     });
-  }
-
-  getAvailableUsers(
-    group: ChatGroup
-  ): ChatUser[] {
-
-    return this.users.filter(
-      (user) =>
-        user.role !== 'user' && !group.members.includes(
-          user.username
-        )
-    );
   }
 
   getDisplayName(

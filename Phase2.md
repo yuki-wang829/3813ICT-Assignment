@@ -29,9 +29,9 @@ live Canvas. It must not be treated as a declaration of complete specification c
 | MEAN with official MongoDB driver | server/src/database.js; migration and real-database tests | Local MongoDB must run; no JSON runtime fallback |
 | Self-registration and login | Register/Login pages, hashed passwords, eight-hour sessions | Age is self-reported; demo credentials are fixtures |
 | One Super Admin | Partial unique index, validated import, API promotion disabled | Direct out-of-band database changes are not protected |
-| Group-scoped administrators | groups.admins, promote/demote, last-admin protection | Some legacy Super Admin exceptions remain; see section 9 |
-| Approval before Standard User joins group | Embedded joinRequests with history/reason; browser walkthrough | Legacy privileged-account assignment still exists |
-| Group/channel proposals and group deletion | /requests workflows and independent approval | Generic requests cannot be self-approved; see separate membership exception |
+| Group-scoped administrators | groups.admins, promote/demote, last-admin protection | Explicit group assignment required, including Super Admin |
+| Approval before Standard User joins group | Embedded joinRequests with history/reason; browser walkthrough | Direct assignment disabled; self-review denied |
+| Group/channel proposals and group deletion | /requests workflows and independent approval | Generic and membership requests cannot be self-approved |
 | Inherited channel access and age rules | Parent membership/ban/age rechecked on server and sockets | No independent channel membership editing |
 | Editable group/channel details and group colour | Assigned-admin endpoints; inherited channel accent | Directory reload may be needed; active chat metadata updates with roster |
 | Persistent realtime text and images | Mongo messages/media, Socket.IO, two-context E2E | Single-process implementation; no distributed presence |
@@ -41,7 +41,7 @@ live Canvas. It must not be treated as a declaration of complete specification c
 | Reports and permanent bans | Independent reviews, group ban list, banned-email collection | Target administrators need replacement/demotion first |
 | Filterable audit records | Super Admin page, type/date filters and pagination | Successful allowlisted operations, not every possible event |
 | Responsive and consistent interface | Shared style tokens, bubble chat, 390px browser evidence | Physical devices, full keyboard audit and large datasets remain |
-| Automated testing | 50 backend baseline, 38 frontend, 11 browser scenario checks | Different verification runs; not a claim all were rerun today |
+| Automated testing | 52 backend, 39 frontend, 11 browser scenario checks | Different verification runs; not a claim all were rerun today |
 | Documentation and submission | Current contract, architecture, test inventory, design evidence | Final PDF/raw Markdown package and Canvas receipt remain |
 
 ## 3. Architecture
@@ -191,11 +191,11 @@ identify the intended branch/commit and confirm marker access.
 
 ## 9. Remaining work and honest limits
 
-- Reconcile the full recorded client briefing and final announcements, including legacy authority
-  exceptions: Super Admin can review membership/manage legacy member assignment/delete channels
-  without explicit group assignment; generic requests and group-detail edits are stricter.
-- Membership review lacks the generic request system's explicit self-review check. The retained
-  direct member-add route accepts globally privileged accounts. Review these policies before final signoff.
+- Reconcile the full recorded client briefing and final announcements. The 21 September
+  [authority correction](docs/Phase2-Authority-Correction.md) resolves the earlier direct-assignment,
+  membership self-review and unassigned Super Admin group-operation exceptions.
+- Verify the required allowed/banned-user views against Update 4, including permanently banned
+  system accounts. Existing request/audit history is not automatically a dedicated banned-account directory.
 - Audit covers successful allowlisted domain operations, not every read/logout/chat event. Confirm
   whether that matches the intended meaning of all logs in the final specification.
 - Complete broader keyboard/accessibility, physical-phone keyboard, large-data and browser

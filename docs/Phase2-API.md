@@ -1,7 +1,7 @@
 # Current REST and Socket.IO contract
 
-Reviewed against source on 21 September 2026 (implementation baseline `89fa579`).
-This describes actual behavior, including retained legacy exceptions, rather than assumed requirements.
+Reviewed against source on 21 September 2026 (authority correction on 21 September 2026).
+This describes actual behavior, including disabled legacy endpoints, rather than assumed requirements.
 
 ## Transport, authentication and errors
 
@@ -61,16 +61,16 @@ The latter is an illustrative **login** response, not the registration response;
 
 | Method/path | Input | Success | Current authority |
 |---|---|---|---|
-| GET `/api/groups` | — | 200 group array | Signed-in; own join history, or review history for Super Admin/assigned admins |
+| GET `/api/groups` | — | 200 group array | Signed-in; own join history, review history for assigned admins |
 | POST `/api/groups/:id/requests` | `{}` | 201 `{requestId,username,status:"pending",requestedAt}` | Eligible non-member, not banned, no pending application |
-| PUT `/api/groups/:id/requests/:username` | action approve/reject; reason for rejection; optional requestId | 200 updated group | Assigned group admin **or Super Admin**; current age/ban rechecked |
+| PUT `/api/groups/:id/requests/:username` | action approve/reject; reason for rejection; optional requestId | 200 updated group | Assigned group admin; self-review denied; current age/ban rechecked |
 | PUT `/api/groups/:id/admins` | username, action promote/demote | 200 updated group | Assigned admin only; target existing eligible member; must retain at least one admin |
 | PUT `/api/groups/:id/details` | name, description, themeColor | 200 updated group | Assigned admin only |
 | PUT `/api/groups/:id/minimum-age` | minimumAge | 200 `{id,minimumAge,removedCount}` | Assigned admin; retain eligible admin; ineligible members removed |
 | GET `/api/channels` | — | 200 channel array | Signed-in directory; listing does not grant chat access |
 | PUT `/api/channels/:id/details` | name, description | 200 channel plus themeColor | Assigned parent admin; cannot change parent via payload |
-| DELETE `/api/channels/:id` | — | 200 `{message}` | Assigned parent admin **or Super Admin**; special protection for group 1 channel named general |
-| PUT `/api/groups/:id/members` | username, action add | 200 updated group | Legacy admin assignment: assigned admin or Super Admin; target global role must not be user; not a promotion |
+| DELETE `/api/channels/:id` | — | 200 `{message}` | Assigned parent admin; special protection for group 1 channel named general |
+| PUT `/api/groups/:id/members` | Any legacy payload | 403 denied | Direct member assignment disabled for every role |
 
 Names: 1–80 trimmed characters; descriptions: 1–500; colour: six-digit `#rrggbb`;
 minimumAge: integer 0–120. Names are case-insensitively unique globally for groups and within
@@ -79,11 +79,11 @@ applications append history; requestId protects against reviewing a newer applic
 Omitting it selects the latest application. Channel access requires current eligible parent-group
 membership and no group ban; legacy stored channel.members is not authorization.
 
-**Unresolved policy review:** the three bold Super Admin exceptions and direct assignment of
-legacy globally privileged accounts must be reconciled with the client briefing. Membership review
-does not currently contain the same explicit self-review prohibition as the generic request system.
-Channel's general-name protection is name-dependent. This document does not certify these as final
-specification compliance. Channel deletion makes old history/media inaccessible through normal
+**Authority correction:** group management and private review history require explicit assignment,
+including for a Super Admin. Every membership review rejects the caller's own username.
+All accounts use membership requests; the legacy add-member endpoint is disabled. Global role
+labels do not grant membership or group authority. Channel's general-name protection remains
+name-dependent and requires final policy reconciliation. Channel deletion makes old history/media inaccessible through normal
 channel authorization but does not physically delete those collections' rows.
 
 ## Resource and moderation requests
