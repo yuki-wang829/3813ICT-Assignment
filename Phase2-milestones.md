@@ -234,3 +234,7 @@ verification for avatar/image upload, live delivery, persisted history, validati
 390-pixel chat layouts. 11 scenario checks passed, plus 38 frontend unit tests and the production
 build. Default avatar initials now use a consistent circular appearance. See the linked document
 for reproducible commands, isolation/cleanup and remaining acceptance limits.
+
+## Group member layout repair — 21 September 2026
+
+Separated member identity, administrator badge and action controls so buttons cannot overflow adjacent group cards. Limited desktop groups to two columns, with one column on narrower screens; report links now use the shared outlined button style. Production build and all 14 browser scenarios passed, including card containment and page overflow assertions at 1512, 1100 and 390 pixels.

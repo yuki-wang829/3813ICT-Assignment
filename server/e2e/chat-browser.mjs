@@ -125,6 +125,19 @@ try{
  // Read-only directory UI fixtures: historical identities no longer have live accounts.
  await db.collection('groups').updateOne({id:1},{$addToSet:{bannedUsers:'past_member'}});
  await receiver.goto(origin+'/groups');
+ await receiver.locator('.member-actions button').first().waitFor();
+ for(const width of [1512,1100,390]){
+  await receiver.setViewportSize({width,height:900});
+  const layout=await receiver.locator('.member-actions > *').evaluateAll(actions=>actions.map(action=>{
+   const box=action.getBoundingClientRect(),card=action.closest('.group-card').getBoundingClientRect();
+   return box.left>=card.left&&box.right<=card.right&&box.bottom<=card.bottom;
+  }));
+  assert.ok(layout.length>0&&layout.every(Boolean),'member actions stay inside cards at '+width+'px');
+  assert.ok(await receiver.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'groups page fits '+width+'px');
+  if(width!==1100)await receiver.screenshot({path:path.join(output,'groups-admin-'+width+'.png'),fullPage:true});
+ }
+ passed('Group administrator actions remain inside cards at desktop, tablet and mobile widths');
+ await receiver.setViewportSize({width:1280,height:800});
  await receiver.getByRole('button',{name:'View banned members',exact:true}).first().click();
  await receiver.getByRole('region',{name:'Permanently banned accounts',exact:true}).getByText('past_member',{exact:true}).waitFor();
  passed('Assigned administrator can expand the group ban directory');

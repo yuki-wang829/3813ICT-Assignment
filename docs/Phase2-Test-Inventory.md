@@ -1,6 +1,6 @@
 # Automated test inventory
 
-Latest verification: 54 backend tests, 42 frontend tests and 13 browser scenario checks. Browser directory checks use explicit historical fixtures; HTTP tests verify actual approvals.
+Latest verification: 54 backend tests, 42 frontend tests and 14 browser scenario checks. Browser directory checks use explicit historical fixtures; HTTP tests verify actual approvals.
 
 ## Backend
 
@@ -126,8 +126,9 @@ Declarations found: **42**.
 | [chat-browser.mjs](../server/e2e/chat-browser.mjs) | Realtime text delivery works in reverse direction |
 | [chat-browser.mjs](../server/e2e/chat-browser.mjs) | 390px layout fits composer, supports Enter send and switches channels without leaking history |
 | [chat-browser.mjs](../server/e2e/chat-browser.mjs) | Composer remains visible at 390 × 550 reduced viewport height |
+| [chat-browser.mjs](../server/e2e/chat-browser.mjs) | Group administrator actions remain inside cards at desktop, tablet and mobile widths |
 | [chat-browser.mjs](../server/e2e/chat-browser.mjs) | Assigned administrator can expand the group ban directory |
 | [chat-browser.mjs](../server/e2e/chat-browser.mjs) | Super Admin system directory renders a completed ban without a live account |
 | [chat-browser.mjs](../server/e2e/chat-browser.mjs) | No uncaught browser runtime exceptions |
 
-Declarations found: **13**.
+Declarations found: **14**.

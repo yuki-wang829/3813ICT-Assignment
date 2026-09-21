@@ -418,11 +418,10 @@
                         </div>
 
                       </div>
-
-
                       @if (group.admins?.includes(username)) {
-                        <span class="role-badge">Group administrator</span>
+                        <span class="role-badge member-admin-badge">Group administrator</span>
                       }
+                      <div class="member-actions">
                       @if (isAssignedAdmin(group)) {
                         <button class="secondary-button" type="button"
                           [disabled]="pendingGroups.has(group.id) || (group.admins.includes(username) && group.admins.length === 1)"
@@ -434,10 +433,11 @@
                         canManageMembers(group)
                       ) {
 
-                        <a class="danger-button" routerLink="/requests" [queryParams]="{type:'group-ban',groupId:group.id}">Report member</a>
+                        <a class="secondary-button danger-button" routerLink="/requests" [queryParams]="{type:'group-ban',groupId:group.id}">Report member</a>
 
                       }
 
+                      </div>
                     </div>
 
                   } @empty {

@@ -1,3 +1,14 @@
 /* Shared theme and layout: src/styles/theme.css, workspace.css and auth.css. */
 
 .details-editor{display:grid;gap:12px;margin:16px 0;padding:16px;border:1px solid var(--border);border-radius:12px}.details-editor textarea{min-height:80px}
+
+/* Admin controls need their own row: never shrink identity text to fit buttons. */
+.groups-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.group-card { min-width: 0; }
+.member-item { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px 0; }
+.member-profile { width: 100%; }
+.member-admin-badge { justify-self: start; max-width: 100%; white-space: normal; }
+.member-actions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.member-actions:empty { display: none; }
+.member-actions > button, .member-actions > a { flex: 1 1 170px; min-width: 0; max-width: 100%; white-space: normal; text-align: center; }
+@media (max-width: 1100px) { .groups-grid { grid-template-columns: minmax(0, 1fr); } }
