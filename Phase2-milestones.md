@@ -242,3 +242,7 @@ Separated member identity, administrator badge and action controls so buttons ca
 ## Report review routing clarification — 21 September 2026
 
 Reproduced the live Super Admin empty review queue: General Community had not assigned that account as an administrator. Group-ban approval remains scoped to independent assigned group administrators; system-ban reports go to Super Admin. Added explicit form, pending-report and queue explanations, and labelled the submitting account. Added an isolated HTTP regression for group-admin submission, hidden unassigned Super Admin queue, rejected direct approval, visibility after assignment, no self-review, permanent rejoin denial and retained account. Backend suite: 55 passing tests; production build passed.
+
+## Browser creation approvals — 22 September 2026
+
+Added real browser form coverage for group proposals submitted by Group Admin and approved by Super Admin, and channel proposals submitted by a member and approved by an independent assigned group administrator. Assertions check pending resources do not exist, no self-approval is exposed, approved groups appear with their requester as administrator, and approved channels belong to the expected group and permit chat entry. All 16 browser scenarios passed against a fresh disposable database; no application changes were needed.

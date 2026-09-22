@@ -1,6 +1,6 @@
 # Automated test inventory
 
-Latest verification: 55 backend tests, 42 frontend tests and 14 browser scenario checks. Browser directory checks use explicit historical fixtures; HTTP tests verify actual approvals.
+Latest verification: 55 backend tests, 42 frontend tests and 16 browser scenario checks. Browser directory checks use explicit historical fixtures; HTTP tests verify actual approvals.
 
 ## Backend
 
@@ -60,7 +60,6 @@ Latest verification: 55 backend tests, 42 frontend tests and 14 browser scenario
 | [requests.test.js](../server/test/requests.test.js) | interrupted approvals resume without duplicate resources and recover deletion cleanup |
 | [requests.test.js](../server/test/requests.test.js) | creation validates full proposal details and paginates history without overlap |
 | [requests.test.js](../server/test/requests.test.js) | group proposals cannot exceed requester age and approval rechecks changed ages |
-
 | [moderation.test.js](../server/test/moderation.test.js) | group-admin reports reach Super Admin only after group assignment, never the reporter queue |
 
 Declarations found: **55**.
@@ -131,6 +130,8 @@ Declarations found: **42**.
 | [chat-browser.mjs](../server/e2e/chat-browser.mjs) | Group administrator actions remain inside cards at desktop, tablet and mobile widths |
 | [chat-browser.mjs](../server/e2e/chat-browser.mjs) | Assigned administrator can expand the group ban directory |
 | [chat-browser.mjs](../server/e2e/chat-browser.mjs) | Super Admin system directory renders a completed ban without a live account |
+| [chat-browser.mjs](../server/e2e/chat-browser.mjs) | Group proposal stays pending until Super Admin approval and appears with requester as administrator |
+| [chat-browser.mjs](../server/e2e/chat-browser.mjs) | Channel proposal requires independent group admin approval and creates accessible chat under its parent |
 | [chat-browser.mjs](../server/e2e/chat-browser.mjs) | No uncaught browser runtime exceptions |
 
-Declarations found: **14**.
+Declarations found: **16**.
