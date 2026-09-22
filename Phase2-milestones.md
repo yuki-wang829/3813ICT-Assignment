@@ -250,3 +250,7 @@ Added real browser form coverage for group proposals submitted by Group Admin an
 ## Browser group deletion approval — 22 September 2026
 
 Added a browser deletion request for the previously approved disposable group, with a child channel fixture. Verified resources remain while pending, Super Admin approval removes the group and child channels, the requester retains approved decision history, and visiting the old chat URL displays an alert with a disabled composer and no messages. All 17 browser scenarios passed. The existing disabled-composer behavior is intentional; no application change was needed. Historical message storage is not claimed to be purged by this test.
+
+## Browser system ban and audit acceptance — 22 September 2026
+
+Registered a disposable account through the browser, submitted a system report as Group Admin and approved it as Super Admin in an isolated test database. Verified the active session loses access, login fails, the banned email cannot register with a new username, and the system ban directory retains the deleted identity. Verified request.decision filtering renders the correct system-ban subject, approving actor and approved action, and Group Admin cannot open the audit page. All 19 browser checks passed. Filter assertions explicitly wait for the HTTP response and rendered filtered rows; no application changes were needed.
