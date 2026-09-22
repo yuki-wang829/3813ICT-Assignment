@@ -246,3 +246,7 @@ Reproduced the live Super Admin empty review queue: General Community had not as
 ## Browser creation approvals — 22 September 2026
 
 Added real browser form coverage for group proposals submitted by Group Admin and approved by Super Admin, and channel proposals submitted by a member and approved by an independent assigned group administrator. Assertions check pending resources do not exist, no self-approval is exposed, approved groups appear with their requester as administrator, and approved channels belong to the expected group and permit chat entry. All 16 browser scenarios passed against a fresh disposable database; no application changes were needed.
+
+## Browser group deletion approval — 22 September 2026
+
+Added a browser deletion request for the previously approved disposable group, with a child channel fixture. Verified resources remain while pending, Super Admin approval removes the group and child channels, the requester retains approved decision history, and visiting the old chat URL displays an alert with a disabled composer and no messages. All 17 browser scenarios passed. The existing disabled-composer behavior is intentional; no application change was needed. Historical message storage is not claimed to be purged by this test.

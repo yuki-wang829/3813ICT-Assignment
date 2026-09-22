@@ -1,6 +1,6 @@
 # Automated test inventory
 
-Latest verification: 55 backend tests, 42 frontend tests and 16 browser scenario checks. Browser directory checks use explicit historical fixtures; HTTP tests verify actual approvals.
+Latest verification: 55 backend tests, 42 frontend tests and 17 browser scenario checks. Browser directory checks use explicit historical fixtures; HTTP tests verify actual approvals.
 
 ## Backend
 
@@ -132,6 +132,7 @@ Declarations found: **42**.
 | [chat-browser.mjs](../server/e2e/chat-browser.mjs) | Super Admin system directory renders a completed ban without a live account |
 | [chat-browser.mjs](../server/e2e/chat-browser.mjs) | Group proposal stays pending until Super Admin approval and appears with requester as administrator |
 | [chat-browser.mjs](../server/e2e/chat-browser.mjs) | Channel proposal requires independent group admin approval and creates accessible chat under its parent |
+| [chat-browser.mjs](../server/e2e/chat-browser.mjs) | Group deletion waits for approval, removes child channels, retains decision history and denies old chat URL |
 | [chat-browser.mjs](../server/e2e/chat-browser.mjs) | No uncaught browser runtime exceptions |
 
-Declarations found: **16**.
+Declarations found: **17**.
