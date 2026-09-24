@@ -1,7 +1,7 @@
-# YuxinChat — Phase 2 in progress
+# YuxinChat — Phase 2 submission
 
 Angular 22 + Express + MongoDB (official Node.js driver, no Mongoose).
-MongoDB, Socket.IO text/image chat, avatars and administration workflows are implemented. Two-account image/chat browser E2E is available. Final rubric reconciliation and submission packaging remain pending.
+MongoDB, Socket.IO text/image chat, avatars and administration workflows are implemented. Two-account image/chat browser E2E is available. Final submission documentation is in Phase2.md and output/pdf/3813ICT_Phase2_Yuxin_Wang_s5415967.pdf. Use the phase2/mongodb branch.
 
 ## First setup
 
@@ -72,3 +72,13 @@ Sign in, open Channels, then Open chat on a channel you belong to. Use a second 
 - [MongoDB milestone and demonstration](docs/Phase2-MongoDB.md)
 - [Phase 1 corrections and original schedule](docs/修改说明与完成计划.md)
 - [Original submitted Phase 1 design](phase1.md)
+
+## Final PDF
+
+The final submission PDF is [3813ICT_Phase2_Yuxin_Wang_s5415967.pdf](output/pdf/3813ICT_Phase2_Yuxin_Wang_s5415967.pdf).
+It includes the raw Phase2.md appendix and the current API, testing and design documentation.
+Final verification on 24 September: 55 backend tests, 42 frontend tests, 19 browser scenario checks and production build passed.
+
+To regenerate, install Python ReportLab and run `python3 scripts/build-final-pdf.py` from the repository root.
+The builder uses macOS Arial fonts; on other systems set PDF_FONT_DIR to a folder containing Arial.ttf and Arial Bold.ttf.
+Render and inspect the PDF after any source update. Phase2-review-draft.pdf is an older historical review package, not the final submission file.

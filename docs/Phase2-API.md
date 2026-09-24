@@ -82,8 +82,7 @@ membership and no group ban; legacy stored channel.members is not authorization.
 **Authority correction:** group management and private review history require explicit assignment,
 including for a Super Admin. Every membership review rejects the caller's own username.
 All accounts use membership requests; the legacy add-member endpoint is disabled. Global role
-labels do not grant membership or group authority. Channel's general-name protection remains
-name-dependent and requires final policy reconciliation. Channel deletion makes old history/media inaccessible through normal
+labels do not grant membership or group authority. The group 1 general-channel protection is name-dependent, a limitation of the current implementation. Channel deletion makes old history/media inaccessible through normal
 channel authorization but does not physically delete those collections' rows.
 
 ## Resource and moderation requests

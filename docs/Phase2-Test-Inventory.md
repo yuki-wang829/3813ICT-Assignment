@@ -1,6 +1,6 @@
 # Automated test inventory
 
-Latest verification: 55 backend tests, 42 frontend tests and 19 browser scenario checks. Browser directory checks use explicit historical fixtures; HTTP tests verify actual approvals.
+Final rerun on 24 September 2026 (application baseline bda1616): 55 backend tests, 42 frontend tests and 19 browser scenario checks. Browser directory checks use explicit historical fixtures; HTTP tests verify actual approvals.
 
 ## Backend
 

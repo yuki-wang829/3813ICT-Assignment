@@ -1,12 +1,12 @@
-# YuxinChat — Phase 2 implementation documentation
+# YuxinChat - Phase 2 implementation documentation
 
 **Name:** Yuxin Wang
 **Student number:** s5415967
 **Workshop:** Wednesday 3:00 PM
 **Repository:** https://github.com/yuki-wang829/3813ICT-Assignment
-**Delivery branch under development:** `phase2/mongodb`
-**Reviewed:** 21 September 2026; code baseline `89fa579`
-**Status:** Implementation and verification documentation; final requirements reconciliation and submission packaging remain open. Identity/workshop details above are retained from the existing project document and should be checked before submission.
+**Submission branch:** `phase2/mongodb`
+**Prepared:** 24 September 2026; application code baseline `bda1616`
+**Status:** Final submission documentation. Name, student number and workshop confirmed by the author.
 
 ## 1. Overview and specification sources
 
@@ -16,11 +16,16 @@ all channels of an eligible group. Assigned group administrators manage their gr
 Super Administrator handles system-level requests and audit review.
 
 The assignment PDF requires a functioning application, requirements, API documentation, Angular
-architecture, design materials, test methodology and automated-test inventory. The recorded client
-briefing and course updates also define requirements. [The historical audit](docs/Phase2-audit-2026-09-20.md)
-records the rubric and announcements previously inspected. This documentation pass compared source
-code and existing source records; it did not rewatch the client meeting or independently re-read
-live Canvas. It must not be treated as a declaration of complete specification compliance.
+architecture, updated design materials, test methodology and an automated-test inventory. The
+[Phase 2 Canvas assignment and rubric](https://lms.griffith.edu.au/courses/32897/assignments/145384)
+were checked on 24 September 2026. The submission is one PDF with author identity, GitHub link and
+a copy of raw Phase2.md; Markdown documentation is also maintained in the repository. The due date
+shown is 2 October 2026 at 17:00, with a Week 12 workshop demonstration and code interview.
+Course specification updates and the [requirements audit](docs/Phase2-audit-2026-09-20.md) inform
+the implementation. Recorded meetings were not replayed during this final packaging pass.
+
+This document describes the delivered behavior and its limits. The teacher demonstration reported
+by the author on 23 September is informal feedback, not a mark or a substitute for submission.
 
 ## 2. Requirements and evidence
 
@@ -41,8 +46,8 @@ live Canvas. It must not be treated as a declaration of complete specification c
 | Reports and permanent bans | Independent reviews, group ban list, banned-email collection | Target administrators need replacement/demotion first |
 | Filterable audit records | Super Admin page, type/date filters and pagination | Successful allowlisted operations, not every possible event |
 | Responsive and consistent interface | Shared style tokens, bubble chat, 390px browser evidence | Physical devices, full keyboard audit and large datasets remain |
-| Automated testing | 54 backend, 42 frontend, 13 browser scenario checks | Different verification runs; not a claim all were rerun today |
-| Documentation and submission | Current contract, architecture, test inventory, design evidence | Final PDF/raw Markdown package and Canvas receipt remain |
+| Automated testing | 55 backend, 42 frontend, 19 browser scenario checks | Verification results and methodology are recorded in section 7 |
+| Documentation and submission | Current contract, architecture, test inventory, design evidence | PDF includes the raw Markdown appendix; upload and marker access remain author actions |
 
 ## 3. Architecture
 
@@ -82,6 +87,37 @@ layer. HTTP routes are called through HttpClient. ChatService is scoped to its c
 sockets/listeners on destroy. Signals hold chat state; per-channel maps retain drafts/attachments
 while the component remains mounted. Router guards improve UX but server authorization is decisive.
 Tokens are in localStorage in this assignment; this is not an HttpOnly-cookie authentication design.
+
+### 3.1 Frontend models and state
+
+| Model / location | Representation and purpose |
+|---|---|
+| SessionUser / core/auth.ts | Current id, username, displayName, email, role, age and avatar; populated from authenticated API responses |
+| ChatGroup / Groups and Channels | Group id, details, members, admins, bans and membership history; local view of server-owned permissions |
+| JoinRequest / Groups | requestId, username, status, requestedAt and decision metadata; preserves pending and past decisions |
+| ChatChannel / Channels | Numeric id and groupId plus name/description and inherited colour/members |
+| ChatMessage / core/chat.ts | Persisted message id, clientId, channelId, sender identity, body/media and timestamp; deduplicated by saved id |
+| OnlineMember / core/chat.ts | Public identity, avatar and group-admin flag; no private email/age |
+| WorkflowRequest / Requests | Request type, resource/details, requester, state, result and review metadata |
+| Page / Requests and Audit | items plus nullable nextCursor; append older records using the applied filter/scope |
+| Entry / Audit; Ban / BanList | Read-only audit or historical banned-identity presentation, with scoped pagination |
+
+App provides the router outlet. Shared Navbar presents the current identity; workspace navigation
+links to authenticated pages. Angular standalone components import the form/router features they
+use. Authentication reads /me before accepting protected navigation; authorization is repeated
+on the server. MediaImage fetches protected blobs, exposes an avatar fallback and releases object
+URLs; BanList cancels stale scope requests. These are reusable components, not independent servers.
+
+### 3.2 Server organization
+
+server.js connects the database and attaches HTTP/Socket.IO lifecycle handling. src/app.js builds
+Express routes, validation and authentication. database.js defines collections/indexes; migration.js
+validates fixture imports. passwords.js handles password hashing. requests.js and moderation.js
+implement independent review and recovery; group-admins.js, group-details.js and age-rules.js
+handle scoped group policies. chat.js authorizes socket actions and persists messages. media.js
+validates image bytes; profile.js handles identity changes; audit.js and ban-directory.js expose
+restricted historical views. Separating these responsibilities keeps authorization close to each
+operation while sharing the database and session identity.
 
 ## 4. Data model and persistence
 
@@ -131,8 +167,7 @@ and [group themes/presence](docs/Phase2-Group-Details-and-Presence.md).
 The original Phase 1 storyboards exist: [login](docs/storyboards/login.png),
 [dashboard](docs/storyboards/dashboard.png), [users](docs/storyboards/users.png),
 [groups](docs/storyboards/groups.png), [channels](docs/storyboards/channel.png).
-They are historical designs, not all current screens. Previous claims that those assets were missing
-were incorrect. Current [desktop](docs/verification/desktop-chat.png) and
+They are historical designs, not all current screens. Current [desktop](docs/verification/desktop-chat.png) and
 [mobile](docs/verification/mobile-chat.png) screenshots are implementation evidence, not pre-code designs.
 
 ```mermaid
@@ -156,11 +191,28 @@ audit, bans and error states with explicit desktop/narrow-screen behavior, dated
 
 ## 7. Tests, running and demonstration
 
+Final verification on 24 September 2026 against application baseline bda1616:
+
+| Layer | Tool and method | Final result |
+|---|---|---|
+| Backend | Node test runner; real MongoDB, HTTP and Socket.IO integration | 55 passed, 0 failed |
+| Frontend | Angular/Vitest with jsdom, HttpTestingController and mocked socket events | 42 passed across 14 files |
+| Production build | Angular optimized build, including lazy route chunks | Passed |
+| Browser acceptance | Playwright with installed Chrome, real services and isolated database | 19 sequential scenario checks passed |
+
+Tests check expected success, invalid input, denied scope, stale review, retry deduplication,
+recovery and persistence, rather than relying only on component creation. Browser scenarios cover
+multiple account sessions, image/text delivery, mobile layouts, resource approvals, bans and audit.
+The inventory names every test/scenario. These results are not a numerical code-coverage claim.
+
+
 See [complete source-level test inventory](docs/Phase2-Test-Inventory.md) and
 [repeatable browser E2E](docs/Phase2-Browser-E2E.md). Backend tests use Node's runner, real MongoDB,
 HTTP and Socket.IO with isolated databases. Angular tests use Vitest and HttpTestingController.
 Browser E2E runs two independent Playwright contexts against real services and an isolated database.
-Its 13 checks are assertions in one runner, not 11 separately isolated tests.
+Its 19 checks are sequential scenarios in one runner, not 19 separately isolated test cases.
+The browser runner uses independent account contexts and disposable test databases; it does not
+modify the demonstration database. The full inventory and final run evidence are included in the PDF.
 
 Follow [README setup](README.md). Keep MongoDB, API and Angular running. The frontend expects
 localhost:3000 and runs on 4200. Do not start duplicate services on occupied ports. Never overwrite
@@ -174,44 +226,62 @@ npm --prefix client run build
 BROWSER_CHANNEL=chrome npm --prefix server run test:e2e
 ```
 
-A useful demonstration sequence: register → request membership → switch to assigned admin and
-approve → return as member → open chat in two independent sessions → upload avatar/image and send
-text → reload history → demonstrate an unauthorized channel → explain the server checks. Follow
+A useful demonstration sequence: register -> request membership -> switch to assigned admin and
+approve -> return as member -> open chat in two independent sessions -> upload avatar/image and send
+text -> reload history -> demonstrate an unauthorized channel -> explain the server checks. Follow
 with generic request approval/rejection, profile privacy and Super Admin audit filters. Understand
 how stable IDs, authorization, Mongo indexes, retry IDs and cleanup work; test results do not
 replace the required Week 12 interview.
 
 ## 8. Git and delivery
 
-Development uses meaningful incremental commits on `phase2/mongodb`. Recent examples:
-`988bace` image support, `154e6b5` group editing/presence, `4781e32` browser membership verification,
-`89fa579` image/mobile E2E. [Historical milestones](Phase2-milestones.md) preserve development notes
-without mixing superseded contracts into this current reference. Do not fabricate earlier design
-or commit dates. The default main branch may still be an older version; final delivery must clearly
-identify the intended branch/commit and confirm marker access.
+Development uses meaningful incremental commits on `phase2/mongodb`. Phase 1 work was isolated
+on a correction branch before the MongoDB phase. Small feature and verification commits preserve
+reviewable changes; git status/diff and relevant tests are checked before commit/push. The repository
+retains original designs and a [milestone record](Phase2-milestones.md). Representative commits:
 
-## 9. Remaining work and honest limits
+| Commit | Development increment |
+|---|---|
+| 988bace | Avatar and image messaging support |
+| 154e6b5 | Group details and realtime presence |
+| 817d230 | Group-scoped authority and independent membership review |
+| 023e886 | Permanent ban directories |
+| 5387f25 | Responsive group-card regression checks |
+| 9664640 | Report review scope explanation and regression coverage |
+| 22482a6 | Group/channel request browser acceptance |
+| 36e9631 | Group deletion browser acceptance |
+| bda1616 | System-ban and audit browser acceptance |
 
-- Reconcile the full recorded client briefing and final announcements. The 21 September
-  [authority correction](docs/Phase2-Authority-Correction.md) resolves the earlier direct-assignment,
-  membership self-review and unassigned Super Admin group-operation exceptions.
-- [Permanent ban directories](docs/Phase2-Ban-Directories.md) now cover Update 4
-  group/system views. System lists completed approvals; interrupted processing remains in Requests.
-- Audit covers successful allowlisted domain operations, not every read/logout/chat event. Confirm
-  whether that matches the intended meaning of all logs in the final specification.
-- Complete broader keyboard/accessibility, physical-phone keyboard, large-data and browser
-  revocation/reconnection testing. Directory reads and embedded join history are unpaginated.
+Use the [submission branch](https://github.com/yuki-wang829/3813ICT-Assignment/tree/phase2/mongodb),
+not an older main checkout. The private repository must be shared with the marker. The final
+packaging commit updates documentation without changing the application baseline identified above.
+
+## 9. Technical limitations
+
+- Group age is self-reported. Global role labels alone do not grant group administration; all
+  assigned administrators, including Super Admin, follow group authority and independent review.
+- Audit records cover successful allowlisted domain operations, not every read/logout/chat event.
+- Directory reads and embedded membership history are unpaginated. Large-data load testing,
+  physical-phone keyboard behavior and a complete keyboard/accessibility audit are not claimed.
 - Unsent media, replaced avatars and deleted-channel messages/media lack physical garbage collection.
-  Multi-collection writes are nontransactional; HTTP rate limiting is not implemented.
-- Review the revised designs and generated review-draft PDF, then regenerate for final submission;
-  confirm workshop/marker details and obtain actual Canvas submission receipt. No submission has
-  been made by this documentation step. The recorded deadline is 2 October 2026, 17:00; aim to
-  freeze and review before then. This document makes no prediction of marks.
+- Multi-collection writes are nontransactional; recovery paths cover selected interrupted operations.
+  Presence, request serialization and revalidation assume a single server process.
+- HTTP rate limiting is not implemented. Socket commands have bounded rate/payload limits.
+- Tokens use localStorage rather than HttpOnly cookies. The supplied credentials are local demo
+  fixtures; the application is not presented as a production-hardened public service.
 
+## 10. Submission package and reproduction
 
-## 10. Review package
+The final PDF combines this document, the complete API/Socket.IO contract, the automated-test
+inventory and revised responsive design storyboards. It includes implementation screenshots and
+an appendix containing this exact raw Markdown source, with visual line wrapping only.
 
-[Demonstration and submission checklist](docs/Phase2-Demo-and-Submission.md) accompanies the
-review PDF in output/pdf. The PDF combines this document, the current API contract, test inventory,
-revised storyboards and demonstration notes, plus raw Phase2.md. It is a review draft, not a final
-submission receipt. Regenerate after changes and check identity/workshop information.
+From the repository root, install dependencies with `npm --prefix server ci` and
+`npm --prefix client ci`. Start MongoDB 8, import fixtures once with `npm --prefix server run migrate`,
+then run `npm --prefix server start` and `npm --prefix client start -- --poll 1000` in separate terminals.
+See README for environment variables and migration safeguards. Compass is optional database inspection
+software; the application connects through the official MongoDB Node.js driver.
+
+Submit the PDF to the Phase 2 Canvas assignment before the deadline, include the branch link,
+and ensure the marker can access the private repository. Keep the Canvas receipt and attend the
+Week 12 demonstration. This file is documentation, not confirmation of a Canvas upload.
