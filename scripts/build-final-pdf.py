@@ -82,7 +82,9 @@ def page(title):story.extend([PageBreak(),para(title,'Heading1')])
 story.append(para('3813ICT Phase 2 - YuxinChat','Heading1'))
 markdown(root/'Phase2.md')
 for title,name in [('Server API and Socket.IO','docs/Phase2-API.md'),('Automated tests','docs/Phase2-Test-Inventory.md'),('Updated storyboards','docs/design/phase2-revised-storyboards.md')]:
- page(title);markdown(root/name)
+ if title=='Server API and Socket.IO':story.extend([Spacer(1,14),para(title,'Heading1')])
+ else:page(title)
+ markdown(root/name)
 page('Desktop and mobile screenshots')
 story.append(para('Screenshots from the browser test on 24 September 2026. The green image is an upload test image.'))
 for name,width in [('desktop-chat.png',400),('mobile-chat.png',150)]:

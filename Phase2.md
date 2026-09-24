@@ -68,10 +68,20 @@ Routes are /login, /register, /dashboard, /users, /groups, /channels, /requests,
 /audit and /chat/:id. Requests, Profile, Audit and Chat are lazy-loaded.
 Components use HttpClient for API calls. The server checks permissions even when a route is guarded.
 
-The main models are SessionUser, ChatGroup, ChatChannel, JoinRequest, WorkflowRequest,
-ChatMessage and OnlineMember. They represent the account, groups, channels, applications and chat
-data returned by the server. ChatService uses signals for message and connection state and closes
-its socket when the component is destroyed. MediaImage releases temporary image URLs after use.
+| Model | Main fields and use |
+|---|---|
+| SessionUser | id, username, displayName, email, role, age and avatarId; the signed-in account |
+| ChatGroup / ChatChannel | Group details and member/admin lists; channel id, groupId and details |
+| JoinRequest | requestId, username, status, requestedAt and review information; membership applications |
+| WorkflowRequest | type, requester, details, groupId/targetId, status and decision; creation, deletion and reports |
+| ChatMessage | id, channelId, senderId, clientId, text, imageId and createdAt; saved chat messages |
+| OnlineMember | id, username, displayName, avatarId and isGroupAdmin; the online roster |
+| Entry / Ban / Page | Audit entries, banned identities and paginated results with nextCursor |
+
+These TypeScript interfaces describe API data; most are defined beside the component that uses them.
+App contains the router outlet, and app.config.ts registers HttpClient and the interceptor.
+ChatService uses signals for message and connection state and closes its socket when the component
+is destroyed. MediaImage releases temporary image URLs after use.
 
 ## 4. Server API
 
@@ -96,9 +106,18 @@ Frontend tests use Vitest and mocked HTTP/socket responses. Browser tests use Pl
 with separate account sessions. They cover successful actions, invalid input, permission failures,
 message persistence, approvals, bans and responsive layouts.
 
-On 24 September 2026, 55 backend tests and 42 frontend tests passed. All 19 sequential browser
-scenario checks and the production build passed. The [automated test table](docs/Phase2-Test-Inventory.md)
-is included in this PDF. Browser scenarios are checks in one runner, not separate unit tests.
+The following checks passed on 24 September 2026. The linked inventory lists every automated
+test and browser scenario with its source file.
+
+| Test layer | Main checks | Result |
+|---|---|---|
+| Backend | Login, registration, group permissions, approvals, bans, profiles, media, sockets and persistence | 55 passed |
+| Frontend | Forms, validation, HTTP errors, request state, chat retries, images and audit filters | 42 passed |
+| Browser | Separate accounts, live text/images, saved history, responsive layout, approvals, bans and audit | 19 scenario checks passed |
+| Build | Angular production compilation | Passed |
+
+The full [automated test table](docs/Phase2-Test-Inventory.md) is part of this documentation and is
+included in the PDF. Browser scenarios are sequential checks in one runner, not separate unit tests.
 
 Run these commands from the project folder with MongoDB running:
 
@@ -111,13 +130,11 @@ BROWSER_CHANNEL=chrome npm --prefix server run test:e2e
 
 ## 7. Git and running the project
 
-Changes were committed and pushed in stages on phase2/mongodb, including MongoDB, chat, images,
-administration, UI fixes and tests. Phase 1 designs and earlier work remain in Git history.
-Use this branch for marking. README.md contains the setup instructions and demonstration accounts.
+Development used the phase2/mongodb branch, with separate commits for features, fixes and tests.
+Earlier work and Phase 1 designs remain in Git history. Use this branch for marking.
 
-Install dependencies in client and server with npm ci. Start MongoDB, run the server migration
-once for a new database, then start server and client in separate terminals. The website runs on
-localhost:4200 and the API on localhost:3000.
+Follow README.md to install dependencies, start MongoDB, import starting data and run both servers.
+The website uses localhost:4200 and the API uses localhost:3000.
 
 Known limits: age is self-reported, group directories are not paginated, and unused images are not
 automatically removed. Multi-collection changes are not transactions. Tests do not cover every
