@@ -85,7 +85,7 @@ is destroyed. MediaImage releases temporary image URLs after use.
 
 ## 4. Server API
 
-The full [REST and Socket.IO documentation](docs/Phase2-API.md) is included in this PDF.
+The full [REST and Socket.IO documentation](docs/Phase2-API.md) is available in the repository.
 It lists the endpoints, input, response, permissions and errors. Express handles accounts, groups,
 requests, profiles and uploads. Socket.IO handles channel entry, message history, sending and presence.
 Messages are saved before they are broadcast. A clientId prevents a retry from saving the same
@@ -93,8 +93,9 @@ message twice. Image bytes are uploaded through HTTP before the image ID is sent
 
 ## 5. Design
 
-The [updated storyboards](docs/design/phase2-revised-storyboards.md) and desktop/mobile screenshots
-are included in this PDF. Original Phase 1 storyboards remain in docs/storyboards.
+The [updated storyboards](docs/design/phase2-revised-storyboards.md) are in the repository.
+[Desktop](docs/verification/desktop-chat.png) and [mobile](docs/verification/mobile-chat.png)
+screenshots are included in the submission PDF. Original Phase 1 storyboards remain in docs/storyboards.
 The chat page uses a channel list and message area on desktop. On mobile, it shows one pane at a time.
 Forms have labels and feedback. Buttons and group cards share the same CSS. Pending requests stay
 visible until reviewed, and rejected requests show a reason.
@@ -116,8 +117,8 @@ test and browser scenario with its source file.
 | Browser | Separate accounts, live text/images, saved history, responsive layout, approvals, bans and audit | 19 scenario checks passed |
 | Build | Angular production compilation | Passed |
 
-The full [automated test table](docs/Phase2-Test-Inventory.md) is part of this documentation and is
-included in the PDF. Browser scenarios are sequential checks in one runner, not separate unit tests.
+The full [automated test table](docs/Phase2-Test-Inventory.md) is available in the repository.
+Browser scenarios are sequential checks in one runner, not separate unit tests.
 
 Run these commands from the project folder with MongoDB running:
 
