@@ -47,7 +47,7 @@ p('The recorded test results and screenshots are dated 24 September 2026.',small
 raw=(root/'Phase2.md').read_bytes()
 story.append(PageBreak())
 for line in raw.decode('utf-8').splitlines():
- for part in textwrap.wrap(line,105,expand_tabs=False,replace_whitespace=False,drop_whitespace=False,break_on_hyphens=False) or ['']:
+ for part in textwrap.wrap(line,98,expand_tabs=False,replace_whitespace=False,drop_whitespace=False,break_on_hyphens=False) or ['']:
   story.append(Preformatted(part,rawstyle))
 for label,name,width in [('Desktop chat','desktop-chat.png',487),('Mobile chat','mobile-chat.png',270)]:
  story.append(PageBreak());p(label,heading)
